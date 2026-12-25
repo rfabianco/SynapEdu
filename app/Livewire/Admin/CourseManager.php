@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Livewire\Admin;
+
+use Livewire\Component;
+use Livewire\WithPagination;
+use Livewire\WithFileUploads;
+use App\Models\Course;
+use App\Models\CourseCategory;
+use App\Support\InstitutionStorageManager;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
+
+class CourseManager extends Component
+{
+    use WithPagination, WithFileUploads;
+
+    public $categories;
+
+    // Formulario de creación de curso
+    public bool $showCreateModal = false;
+    public string $fullname = '';
+    public string $shortname = '';
+    public string $summary = '';
+    public ?int $category_id = null;
+    public string $format = 'topics';
+    public ?string $start_date = null;
+    public ?string $end_date = null;
+    public string $enrollment_key = '';
+    public bool $is_published = true;
+    public $courseIconUpload = null;
+
+    // Formulario de creación rápida de categoría
+    public bool $showCategoryModal = false;
+    public string $newCategoryName = '';
+    public string $newCategoryDescription = '';
+
+    protected $rules = [
+        'fullname' => 'required|min:3|max:255',
+        'shortname' => 'required|min:2|max:50|unique:courses,shortname',
+        'category_id' => 'required|exists:course_categories,id',
+        'format' => 'required|in:topics,weeks',
+    ];
+
+    protected function ensureStaff(): void
+    {
+        $user = Auth::user();
+        if (!$user || !$user->hasRole(['super_admin', 'admin', 'teacher', 'manager'])) {
+            abort(403);
+        }
+    }
+
+    public function mount()
+    {
+        if (!Auth::user()->hasRole(['super_admin', 'admin', 'teacher', 'manager'])) {
+            session()->flash('error', '⚠️ No tienes permisos para acceder a la gestión de cursos.');
+            return $this->redirectRoute('dashboard');
+        }
+        $this->loadData();
+    }
+
+    public function loadData()
+    {
+        $user = Auth::user();
+
+        $this->categories = CourseCategory::withCount('courses')
+            ->when(!$user->isSoftwareOwner(), function ($q) use ($user) {
+                $q->where('institution_id', $user->institution_id);
+            })
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        if ($this->categories->isNotEmpty() && !$this->category_id) {
+            $this->category_id = $this->categories->first()->id;
+        }
+    }
+
+    public function openCreateModal()
+    {
+        $this->reset(['fullname', 'shortname', 'summary', 'enrollment_key', 'courseIconUpload']);
+        $this->format = 'topics';
+        $this->is_published = true;
+        $this->showCreateModal = true;
+    }
+
+    public function openCategoryModal()
+    {
+        $this->reset(['newCategoryName', 'newCategoryDescription']);
+        $this->showCategoryModal = true;
+    }
+
+    public function createCategory()
+    {
+        $this->ensureStaff();
+        $this->validate([
+            'newCategoryName' => 'required|string|min:2|max:255',
+        ]);
+
+        $user = Auth::user();
+        $slugBase = Str::slug($this->newCategoryName);
+        $slug = $slugBase;
+        $counter = 1;
+        while (CourseCategory::where('slug', $slug)->exists()) {
+            $slug = $slugBase . '-' . $counter++;
+        }
+
+        $category = CourseCategory::create([
+            'institution_id' => $user->institution_id,
+            'name' => trim($this->newCategoryName),
+            'slug' => $slug,
+            'description' => $this->newCategoryDescription,
+            'sort_order' => ($this->categories->max('sort_order') ?? 0) + 1,
+        ]);
+
+        $this->showCategoryModal = false;
+        $this->loadData();
+        $this->category_id = $category->id;
+        session()->flash('success', "✅ Categoría '{$category->name}' creada exitosamente.");
+    }
+
+    public function createCourse()
+    {
+        $this->ensureStaff();
+        $rules = $this->rules;
+        if ($this->courseIconUpload) {
+            $rules['courseIconUpload'] = 'file|mimes:jpg,jpeg,png,gif,webp|max:10240';
+        }
+        $this->validate($rules);
+
+        $user = Auth::user();
+        $category = CourseCategory::when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
+            ->findOrFail($this->category_id);
+        $institutionId = $user->institution_id ?? $category->institution_id;
+
+        $coverImagePath = null;
+        if ($this->courseIconUpload) {
+            $coursesFolder = InstitutionStorageManager::baseFolder(null, $institutionId) . '/courses';
+            $stored = $this->courseIconUpload->store($coursesFolder, 'public');
+            $coverImagePath = '/storage/' . $stored;
+        }
+
+        $course = Course::create([
+            'institution_id' => $institutionId,
+            'fullname' => $this->fullname,
+            'shortname' => strtoupper($this->shortname),
+            'slug' => Str::slug($this->fullname) . '-' . Str::random(5),
+            'category_id' => $this->category_id,
+            'summary' => $this->summary,
+            'cover_image' => $coverImagePath,
+            'format' => $this->format,
+            'start_date' => $this->start_date ? $this->start_date : now(),
+            'end_date' => $this->end_date ? $this->end_date : null,
+            'enrollment_key' => $this->enrollment_key ?: null,
+            'is_published' => $this->is_published,
+        ]);
+
+        $course->sections()->create([
+            'title' => 'General / Presentación',
+            'summary' => 'Bienvenida e información general del curso.',
+            'order' => 1,
+            'is_visible' => true,
+        ]);
+
+        $course->enrollments()->create([
+            'user_id' => $user->id,
+            'role' => 'teacher',
+            'status' => 'active',
+        ]);
+
+        $this->reset(['courseIconUpload']);
+        $this->showCreateModal = false;
+        $this->loadData();
+        session()->flash('success', "Curso '{$course->fullname}' creado exitosamente.");
+    }
+
+    public function deleteCourse($courseId)
+    {
+        $this->ensureStaff();
+        $user = Auth::user();
+        $course = Course::when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
+            ->findOrFail($courseId);
+        $course->delete();
+        $this->loadData();
+        session()->flash('success', "Curso eliminado correctamente.");
+    }
+
+    public function render()
+    {
+        $user = Auth::user();
+        $courses = Course::with(['category', 'teachers', 'enrollments', 'institution'])
+            ->when(!$user->isSoftwareOwner(), function ($q) use ($user) {
+                $q->where('institution_id', $user->institution_id);
+            })
+            ->latest()
+            ->paginate(8);
+
+        return view('livewire.admin.course-manager', [
+            'courses' => $courses,
+        ]);
+    }
+}

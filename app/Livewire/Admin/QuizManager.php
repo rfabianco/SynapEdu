@@ -1,0 +1,714 @@
+<?php
+
+namespace App\Livewire\Admin;
+
+use Livewire\Component;
+use Livewire\WithPagination;
+use App\Models\Quiz;
+use App\Models\Course;
+use App\Models\CourseSection;
+use App\Models\CourseActivity;
+use App\Models\Question;
+use App\Models\QuestionCategory;
+use App\Models\GradeItem;
+
+class QuizManager extends Component
+{
+    use WithPagination;
+    // ── Paso 1: Navegación ──────────────────────────────────────────
+    public string $step = 'list'; // list | create | questions
+    public ?int   $selectedCourseId = null;
+    public ?int   $selectedSectionId = null;
+
+    // ── Paso 2: Configuración del Quiz y Partes del Examen ──────────
+    public string $quizTitle        = '';
+    public string $quizDescription  = '';
+    public string $timeLimit        = '45';
+    public string $attemptsAllowed  = '1';
+    public string $maxGrade           = '20';
+    public string $passingScore       = '60';
+    public bool   $isPaid             = false;
+    public string $price              = '35000';
+    public bool   $showScoreToStudent = true;
+    public bool   $enableAntiCheat    = true;
+    public bool   $shuffleQuestions   = true;
+    public bool   $shuffleAnswers   = true;
+    public string $timeOpen         = '';
+    public string $timeClose        = '';
+
+    public array $partsConfig = [
+        ['number' => 1, 'title' => 'Parte 1', 'description' => 'Conceptos Fundamentales', 'target_questions' => 5],
+        ['number' => 2, 'title' => 'Parte 2', 'description' => 'Aplicación y Análisis', 'target_questions' => 7],
+        ['number' => 3, 'title' => 'Parte 3', 'description' => 'Resolución de Casos', 'target_questions' => 3],
+    ];
+
+    // ── Paso 3: Banco de Preguntas (10 Tipos Moodle 1.9) ────────────
+    public ?int   $currentQuizId      = null;
+    public int    $selectedPartNumber = 1;
+    public string $questionText       = '';
+    public string $generalFeedback    = '';
+    public string $questionType       = 'multiple_choice';
+    public string $questionPoints     = '2';
+
+    // 1. Opción Múltiple / 2. Verdadero-Falso
+    public bool  $multipleAnswersAllowed = false;
+    public array $options = [
+        ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => ''],
+        ['id' => 'b', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+        ['id' => 'c', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+        ['id' => 'd', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+    ];
+
+    // 3. Respuesta Corta (Short Answer)
+    public bool  $shortAnswerCaseSensitive = false;
+    public array $shortAnswers = [
+        ['text' => '', 'grade_fraction' => 100, 'feedback' => ''],
+        ['text' => '', 'grade_fraction' => 100, 'feedback' => ''],
+    ];
+
+    // 4. Numérica (Numerical)
+    public string $numericalAnswer    = '';
+    public string $numericalTolerance = '0.05';
+    public string $numericalUnit      = '';
+    public string $numericalFeedback  = '';
+
+    // 5. Calculada (Calculated)
+    public string $calculatedFormula   = '{a} + {b}';
+    public string $calculatedTolerance = '0.1';
+    public array  $calculatedWildcards = [
+        'a' => ['min' => 2, 'max' => 20, 'sample' => 10],
+        'b' => ['min' => 5, 'max' => 30, 'sample' => 15],
+    ];
+
+    // 6. Emparejamiento (Matching) & 8. Emparejamiento Aleatorio
+    public array $matchingPairs = [
+        ['stem' => '', 'answer' => ''],
+        ['stem' => '', 'answer' => ''],
+        ['stem' => '', 'answer' => ''],
+    ];
+    public array $matchingDistractors = []; // Opciones de respuesta adicionales (ej. 5 preguntas y 8 opciones)
+    public int $randomMatchingCount = 3;
+
+    // 9. Ensayo (Essay)
+    public int    $essayLines      = 10;
+    public string $essayGraderInfo = '';
+
+    // Listas
+    public $courses;
+    public $currentQuiz = null;
+
+    protected function ensureStaff(): void
+    {
+        $user = auth()->user();
+        if (!$user || !$user->hasRole(['super_admin', 'admin', 'teacher', 'manager'])) {
+            abort(403);
+        }
+    }
+
+    protected function findScopedQuiz(int $quizId): Quiz
+    {
+        $this->ensureStaff();
+        $user = auth()->user();
+        return Quiz::with(['questions', 'activity.section.course'])
+            ->when(!$user->isSoftwareOwner(), function ($q) use ($user) {
+                $q->whereHas('activity.section.course', fn($cq) => $cq->where('institution_id', $user->institution_id));
+            })
+            ->findOrFail($quizId);
+    }
+
+    protected function findScopedActivity(int $activityId): CourseActivity
+    {
+        $this->ensureStaff();
+        $user = auth()->user();
+        return CourseActivity::with(['actable', 'section.course'])
+            ->when(!$user->isSoftwareOwner(), function ($q) use ($user) {
+                $q->whereHas('section.course', fn($cq) => $cq->where('institution_id', $user->institution_id));
+            })
+            ->findOrFail($activityId);
+    }
+
+    public function mount()
+    {
+        $user = auth()->user();
+        if (!$user->hasRole(['super_admin', 'admin', 'teacher', 'manager'])) {
+            session()->flash('error', '⚠️ No tienes permisos para gestionar exámenes.');
+            return $this->redirectRoute('dashboard');
+        }
+
+        $this->courses = Course::with(['category', 'sections', 'gradeItems'])
+            ->when(!$user->isSoftwareOwner(), function ($q) use ($user) {
+                $q->where('institution_id', $user->institution_id);
+            })
+            ->orderBy('fullname')
+            ->get();
+
+        $this->selectedCourseId = $this->courses->first()?->id;
+        $this->loadQuizzes();
+    }
+
+    public function loadQuizzes()
+    {
+        $this->resetPage();
+    }
+
+    public function addExamPart()
+    {
+        $nextNum = count($this->partsConfig) + 1;
+        $this->partsConfig[] = [
+            'number' => $nextNum,
+            'title' => "Parte {$nextNum}",
+            'description' => '',
+            'target_questions' => 5,
+        ];
+    }
+
+    public function removeExamPart(int $index)
+    {
+        if (count($this->partsConfig) <= 1) {
+            return;
+        }
+        unset($this->partsConfig[$index]);
+        $this->partsConfig = array_values($this->partsConfig);
+        foreach ($this->partsConfig as $i => &$part) {
+            $part['number'] = $i + 1;
+        }
+    }
+
+    public function goCreate()
+    {
+        $this->step = 'create';
+        $this->quizTitle = '';
+        $this->quizDescription = '';
+        $this->timeLimit = '45';
+        $this->attemptsAllowed = '1';
+        $this->maxGrade = '20';
+        $this->passingScore = '60';
+        $this->isPaid = false;
+        $this->price = '35000';
+        $this->showScoreToStudent = true;
+        $this->enableAntiCheat = true;
+        $this->shuffleQuestions = true;
+        $this->shuffleAnswers = true;
+        $this->timeOpen = '';
+        $this->timeClose = '';
+        $this->partsConfig = [
+            ['number' => 1, 'title' => 'Parte 1', 'description' => 'Conceptos Fundamentales', 'target_questions' => 5],
+            ['number' => 2, 'title' => 'Parte 2', 'description' => 'Aplicación y Análisis', 'target_questions' => 7],
+            ['number' => 3, 'title' => 'Parte 3', 'description' => 'Resolución de Casos', 'target_questions' => 3],
+        ];
+        $this->selectedSectionId = null;
+
+        if ($this->selectedCourseId) {
+            $course = Course::with('sections')->find($this->selectedCourseId);
+            $this->selectedSectionId = $course?->sections?->first()?->id;
+        }
+    }
+
+    public function saveQuiz()
+    {
+        $this->ensureStaff();
+        $user = auth()->user();
+
+        $this->validate([
+            'quizTitle'         => 'required|string|min:3|max:255',
+            'selectedCourseId'  => 'required|exists:courses,id',
+            'selectedSectionId' => 'required|exists:course_sections,id',
+            'timeLimit'         => 'required|numeric|min:1',
+            'attemptsAllowed'   => 'required|numeric|min:1',
+            'maxGrade'          => 'required|numeric|min:1',
+        ]);
+
+        $course = Course::when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
+            ->findOrFail($this->selectedCourseId);
+
+        $section = CourseSection::where('course_id', $course->id)
+            ->findOrFail($this->selectedSectionId);
+
+        $normalizedParts = [];
+        foreach (array_values($this->partsConfig) as $idx => $part) {
+            $normalizedParts[] = [
+                'number' => $idx + 1,
+                'title' => trim($part['title'] ?? ('Parte ' . ($idx + 1))),
+                'description' => trim($part['description'] ?? ''),
+                'target_questions' => max(1, (int) ($part['target_questions'] ?? 1)),
+            ];
+        }
+
+        $quiz = Quiz::create([
+            'time_limit_minutes'    => (int) $this->timeLimit,
+            'attempts_allowed'      => (int) $this->attemptsAllowed,
+            'max_grade'             => (float) $this->maxGrade,
+            'is_paid'               => $this->isPaid,
+            'price'                 => $this->isPaid ? (float) $this->price : 0.00,
+            'show_score_to_student' => $this->showScoreToStudent,
+            'enable_anti_cheat'     => $this->enableAntiCheat,
+            'passing_score'         => (float) $this->passingScore,
+            'shuffle_questions'     => $this->shuffleQuestions,
+            'shuffle_answers'       => $this->shuffleAnswers,
+            'time_open'             => $this->timeOpen  ?: null,
+            'time_close'            => $this->timeClose ?: null,
+            'parts_config'          => $normalizedParts,
+        ]);
+
+        $order   = ($section->activities()->max('order') ?? 0) + 1;
+
+        $activity = CourseActivity::create([
+            'course_section_id'  => $section->id,
+            'title'              => $this->quizTitle,
+            'description'        => $this->quizDescription,
+            'type'               => 'quiz',
+            'actable_type'       => Quiz::class,
+            'actable_id'         => $quiz->id,
+            'order'              => $order,
+            'max_score'          => (float) $this->maxGrade,
+            'require_completion' => true,
+        ]);
+
+        GradeItem::create([
+            'course_id'          => $this->selectedCourseId,
+            'item_name'          => $this->quizTitle,
+            'item_type'          => 'activity',
+            'course_activity_id' => $activity->id,
+            'grademin'           => 0.00,
+            'grademax'           => (float) $this->maxGrade,
+        ]);
+
+        $this->currentQuizId = $quiz->id;
+        $this->currentQuiz   = Quiz::with('questions')->findOrFail($quiz->id);
+        $this->partsConfig   = $normalizedParts;
+        $this->selectedPartNumber = 1;
+        $this->step = 'questions';
+        $this->resetQuestionForm();
+
+        $totalMeta = collect($normalizedParts)->sum('target_questions');
+        session()->flash('success', "✅ Cuestionario '{$this->quizTitle}' creado con " . count($normalizedParts) . " partes (Total meta: {$totalMeta} preguntas).");
+        $this->loadQuizzes();
+    }
+
+    public function goToQuestions(int $activityId)
+    {
+        $activity = $this->findScopedActivity($activityId);
+        $this->currentQuizId = $activity->actable_id;
+        $this->currentQuiz   = $this->findScopedQuiz($this->currentQuizId);
+        $this->quizTitle     = $activity->title;
+
+        if (!empty($this->currentQuiz->parts_config)) {
+            $this->partsConfig = $this->currentQuiz->parts_config;
+        } else {
+            $this->partsConfig = [
+                ['number' => 1, 'title' => 'Parte 1', 'description' => 'Conceptos Fundamentales', 'target_questions' => 5],
+                ['number' => 2, 'title' => 'Parte 2', 'description' => 'Aplicación y Análisis', 'target_questions' => 7],
+                ['number' => 3, 'title' => 'Parte 3', 'description' => 'Resolución de Casos', 'target_questions' => 3],
+            ];
+            $this->currentQuiz->update(['parts_config' => $this->partsConfig]);
+        }
+
+        $this->selectedPartNumber = 1;
+        $this->step = 'questions';
+        $this->resetQuestionForm();
+    }
+
+    public function updatedQuestionType($value)
+    {
+        if ($value === 'true_false') {
+            $this->options = [
+                ['id' => 'true',  'text' => 'Verdadero', 'is_correct' => true,  'feedback' => ''],
+                ['id' => 'false', 'text' => 'Falso',     'is_correct' => false, 'feedback' => ''],
+            ];
+        } elseif ($value === 'multiple_choice') {
+            $this->options = [
+                ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => ''],
+                ['id' => 'b', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+                ['id' => 'c', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+                ['id' => 'd', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+            ];
+        } elseif ($value === 'description') {
+            $this->questionPoints = '0';
+        }
+    }
+
+    public function setCorrectOption(string $optId)
+    {
+        if ($this->multipleAnswersAllowed) {
+            foreach ($this->options as &$opt) {
+                if ($opt['id'] === $optId) {
+                    $opt['is_correct'] = !$opt['is_correct'];
+                }
+            }
+        } else {
+            foreach ($this->options as &$opt) {
+                $opt['is_correct'] = ($opt['id'] === $optId);
+            }
+        }
+    }
+
+    public function addMcOption()
+    {
+        $letters = range('a', 'z');
+        $nextId = $letters[count($this->options)] ?? ('opt_' . (count($this->options) + 1));
+        $this->options[] = ['id' => $nextId, 'text' => '', 'is_correct' => false, 'feedback' => ''];
+    }
+
+    public function addShortAnswerRow()
+    {
+        $this->shortAnswers[] = ['text' => '', 'grade_fraction' => 100, 'feedback' => ''];
+    }
+
+    public function addMatchingPair()
+    {
+        $this->matchingPairs[] = ['stem' => '', 'answer' => ''];
+    }
+
+    public function removeMatchingPair(int $idx)
+    {
+        if (count($this->matchingPairs) <= 2) return;
+        unset($this->matchingPairs[$idx]);
+        $this->matchingPairs = array_values($this->matchingPairs);
+    }
+
+    public function addMatchingDistractor()
+    {
+        $this->matchingDistractors[] = '';
+    }
+
+    public function removeMatchingDistractor(int $idx)
+    {
+        unset($this->matchingDistractors[$idx]);
+        $this->matchingDistractors = array_values($this->matchingDistractors);
+    }
+
+    public function detectCalculatedWildcards()
+    {
+        $combined = $this->questionText . ' ' . $this->calculatedFormula;
+        preg_match_all('/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/', $combined, $matches);
+        $vars = array_unique($matches[1] ?? []);
+        if (empty($vars)) {
+            $vars = ['a', 'b'];
+        }
+        $newWildcards = [];
+        foreach ($vars as $v) {
+            $min = (float) ($this->calculatedWildcards[$v]['min'] ?? 2);
+            $max = (float) ($this->calculatedWildcards[$v]['max'] ?? 20);
+            $sample = rand((int) $min, (int) max($min + 1, $max));
+            $newWildcards[$v] = [
+                'min' => $min,
+                'max' => $max,
+                'sample' => $sample,
+            ];
+        }
+        $this->calculatedWildcards = $newWildcards;
+    }
+
+    public function insertClozeSnippet(string $snippetType)
+    {
+        $snippet = match ($snippetType) {
+            'multichoice' => ' {1:MULTICHOICE:=Respuesta Correcta~Opción Incorrecta 1~Opción Incorrecta 2} ',
+            'shortanswer' => ' {1:SHORTANSWER:=París} ',
+            'numerical'   => ' {1:NUMERICAL:=10:0.5} ',
+            default       => ' {1:SHORTANSWER:=Respuesta} ',
+        };
+        $this->questionText .= $snippet;
+        $this->dispatch('summernote-append', snippet: $snippet);
+    }
+
+    public function saveQuestion()
+    {
+        $this->ensureStaff();
+        $cleanQuestionText = trim(strip_tags($this->questionText, '<img>'));
+        if (empty($cleanQuestionText)) {
+            $this->addError('questionText', 'El enunciado o texto de la pregunta es obligatorio.');
+            return;
+        }
+
+        $quiz = $this->findScopedQuiz((int) $this->currentQuizId);
+        $activity = $quiz->activity;
+        $courseId = $activity?->section?->course_id ?? $this->selectedCourseId;
+
+        $category = QuestionCategory::firstOrCreate(
+            ['course_id' => $courseId, 'name' => 'Banco de Preguntas General'],
+            ['info' => 'Preguntas del cuestionario']
+        );
+
+        $points = $this->questionType === 'description' ? 0.0 : max(0.5, (float) $this->questionPoints);
+        $payloadOptions = [];
+        $finalQuestionText = $this->questionText;
+
+        // Validar y estructurar según los 10 tipos de Moodle 1.9
+        if ($this->questionType === 'multiple_choice' || $this->questionType === 'true_false') {
+            $filteredChoices = array_values(array_filter($this->options, fn($o) => !empty(trim($o['text']))));
+            if (count($filteredChoices) < 2) {
+                $this->addError('options.0.text', 'Debes ingresar al menos 2 opciones de respuesta.');
+                return;
+            }
+            // Asegurar al menos una correcta
+            if (!collect($filteredChoices)->contains(fn($c) => !empty($c['is_correct']))) {
+                $filteredChoices[0]['is_correct'] = true;
+            }
+            $payloadOptions = $this->multipleAnswersAllowed
+                ? ['multiple_answers' => true, 'choices' => $filteredChoices]
+                : $filteredChoices;
+
+        } elseif ($this->questionType === 'short_answer') {
+            $validAnswers = array_values(array_filter($this->shortAnswers, fn($a) => !empty(trim($a['text']))));
+            if (empty($validAnswers)) {
+                $this->addError('questionText', 'Debes definir al menos una respuesta corta aceptada.');
+                return;
+            }
+            $payloadOptions = [
+                'case_sensitive' => $this->shortAnswerCaseSensitive,
+                'answers' => $validAnswers,
+            ];
+
+        } elseif ($this->questionType === 'numerical') {
+            $numStr = str_replace(',', '.', trim($this->numericalAnswer));
+            if ($numStr === '' || !is_numeric($numStr)) {
+                $this->addError('questionText', 'Debes especificar un valor numérico válido como respuesta exacta.');
+                return;
+            }
+            $payloadOptions = [
+                'answer' => (float) $numStr,
+                'tolerance' => abs((float) str_replace(',', '.', $this->numericalTolerance)),
+                'unit' => trim($this->numericalUnit),
+                'feedback' => $this->numericalFeedback,
+            ];
+
+        } elseif ($this->questionType === 'calculated') {
+            if (empty(trim($this->calculatedFormula))) {
+                $this->addError('questionText', 'Debes ingresar la fórmula matemática (ej: {a} + {b}).');
+                return;
+            }
+            $this->detectCalculatedWildcards();
+            $sampleVars = [];
+            foreach ($this->calculatedWildcards as $varName => $cfg) {
+                $sampleVars[$varName] = (float) ($cfg['sample'] ?? 10);
+                // Reemplazar en el enunciado para mostrar el valor generado o guardar ambos
+                $finalQuestionText = str_replace('{' . $varName . '}', '<strong>' . $sampleVars[$varName] . '</strong>', $finalQuestionText);
+            }
+            $computed = Question::evaluateMathFormula($this->calculatedFormula, $sampleVars) ?? 0.0;
+            $payloadOptions = [
+                'formula' => $this->calculatedFormula,
+                'wildcards' => $this->calculatedWildcards,
+                'sample_values' => $sampleVars,
+                'computed_answer' => $computed,
+                'tolerance' => abs((float) str_replace(',', '.', $this->calculatedTolerance)),
+            ];
+
+        } elseif ($this->questionType === 'matching') {
+            $validPairs = array_values(array_filter($this->matchingPairs, fn($p) => !empty(trim($p['stem'] ?? '')) && !empty(trim($p['answer'] ?? ''))));
+            $validDistractors = array_values(array_filter(array_map('trim', $this->matchingDistractors), fn($d) => $d !== ''));
+            if (count($validPairs) < 2) {
+                $this->addError('questionText', 'Para Emparejamiento debes definir al menos 2 preguntas con su respuesta correcta.');
+                return;
+            }
+            $payloadOptions = [
+                'pairs'       => $validPairs,
+                'distractors' => $validDistractors,
+            ];
+
+        } elseif ($this->questionType === 'random_short_answer_matching') {
+            // Buscar preguntas de respuesta corta en el curso o usar los pares definidos
+            $shortQuestions = Question::where('type', 'short_answer')->latest()->take(max(2, $this->randomMatchingCount))->get();
+            $pairs = [];
+            foreach ($shortQuestions as $sq) {
+                $ansList = $sq->options['answers'] ?? [];
+                $firstAns = $ansList[0]['text'] ?? '';
+                if ($firstAns !== '') {
+                    $pairs[] = [
+                        'stem' => trim(strip_tags($sq->question_text)),
+                        'answer' => $firstAns,
+                    ];
+                }
+            }
+            // Complementar con los pares manuales si aún no hay suficientes preguntas cortas
+            foreach ($this->matchingPairs as $mp) {
+                if (!empty(trim($mp['stem'])) && !empty(trim($mp['answer']))) {
+                    $pairs[] = $mp;
+                }
+            }
+            if (count($pairs) < 2) {
+                $this->addError('questionText', 'Crea primero al menos 2 preguntas de Respuesta Corta o llena los pares abajo.');
+                return;
+            }
+            $payloadOptions = [
+                'pairs' => array_slice($pairs, 0, max(2, $this->randomMatchingCount)),
+                'random_count' => $this->randomMatchingCount,
+            ];
+
+        } elseif ($this->questionType === 'cloze') {
+            $tempQ = new Question(['question_text' => $this->questionText, 'type' => 'cloze']);
+            $segments = $tempQ->parseClozeSegments();
+            $blanks = array_filter($segments, fn($s) => !empty($s['is_blank']));
+            if (empty($blanks)) {
+                $this->addError('questionText', 'En preguntas Cloze debes incluir al menos un hueco incrustado como {1:SHORTANSWER:=Respuesta} o {1:MULTICHOICE:=Correcta~Incorrecta}. Usa los botones de ayuda rápida.');
+                return;
+            }
+            $payloadOptions = [
+                'blanks_count' => count($blanks),
+            ];
+
+        } elseif ($this->questionType === 'essay') {
+            $payloadOptions = [
+                'response_lines' => max(3, (int) $this->essayLines),
+                'grader_info' => $this->essayGraderInfo,
+                'auto_full_credit_on_submit' => true,
+            ];
+
+        } elseif ($this->questionType === 'description') {
+            $payloadOptions = [
+                'is_information_only' => true,
+            ];
+        }
+
+        $plainTitle = trim(strip_tags($finalQuestionText)) ?: 'Pregunta ' . strtoupper($this->questionType);
+
+        $question = Question::create([
+            'category_id'      => $category->id,
+            'name'             => mb_substr($plainTitle, 0, 60),
+            'question_text'    => $finalQuestionText,
+            'type'             => $this->questionType,
+            'default_mark'     => $points,
+            'general_feedback' => $this->generalFeedback ?: null,
+            'options'          => $payloadOptions,
+        ]);
+
+        $partObj = collect($this->partsConfig)->firstWhere('number', (int) $this->selectedPartNumber);
+        $partTitle = $partObj['title'] ?? ('Parte ' . $this->selectedPartNumber);
+
+        $nextOrder = $quiz->questions()->count() + 1;
+        $quiz->questions()->attach($question->id, [
+            'order'       => $nextOrder,
+            'max_mark'    => $points,
+            'part_number' => (int) $this->selectedPartNumber,
+            'part_title'  => $partTitle,
+        ]);
+
+        $this->currentQuiz = Quiz::with('questions')->findOrFail($this->currentQuizId);
+
+        // Avanzar automáticamente a la siguiente parte si ya se completó la meta
+        $currentPartCount = $this->currentQuiz->questions
+            ->where('pivot.part_number', (int) $this->selectedPartNumber)
+            ->count();
+        $targetForPart = (int) ($partObj['target_questions'] ?? 0);
+
+        if ($targetForPart > 0 && $currentPartCount >= $targetForPart) {
+            foreach ($this->partsConfig as $p) {
+                $pCount = $this->currentQuiz->questions->where('pivot.part_number', (int) $p['number'])->count();
+                if ($pCount < (int) $p['target_questions']) {
+                    $this->selectedPartNumber = (int) $p['number'];
+                    break;
+                }
+            }
+        }
+
+        $typeLabel = Question::moodleTypes()[$this->questionType]['label'] ?? $this->questionType;
+        $this->resetQuestionForm();
+        $this->dispatch('summernote-reset');
+        session()->flash('success', "✅ Pregunta #{$nextOrder} ({$typeLabel}) añadida a '{$partTitle}'.");
+    }
+
+    public function removeQuestion(int $questionId)
+    {
+        $quiz = $this->findScopedQuiz((int) $this->currentQuizId);
+        $quiz->questions()->detach($questionId);
+        $this->currentQuiz = $this->findScopedQuiz((int) $this->currentQuizId);
+    }
+
+    public function toggleShowScore(int $quizId)
+    {
+        $quiz = $this->findScopedQuiz($quizId);
+        $quiz->update([
+            'show_score_to_student' => !$quiz->show_score_to_student,
+        ]);
+        $state = $quiz->show_score_to_student ? 'HABILITADO' : 'DESHABILITADO';
+        session()->flash('success', "👁️ Mostrar Calificación Obtenida (pts) al estudiante: {$state}.");
+    }
+
+    public function toggleAntiCheat(int $quizId)
+    {
+        $quiz = $this->findScopedQuiz($quizId);
+        $quiz->update([
+            'enable_anti_cheat' => !$quiz->enable_anti_cheat,
+        ]);
+        $state = $quiz->enable_anti_cheat ? 'ACTIVADO (Bloquea copiado, traducción y expulsa si cambia de ventana)' : 'DESACTIVADO';
+        session()->flash('success', "🛡️ Modo Anti-Copia / Anti-IA / Anti-Traducción: {$state}.");
+    }
+
+    public function deleteQuiz(int $activityId)
+    {
+        $activity = $this->findScopedActivity($activityId);
+        if ($activity->actable) {
+            $activity->actable->delete();
+        }
+        $activity->delete();
+        $this->loadQuizzes();
+        session()->flash('success', 'Cuestionario eliminado.');
+    }
+
+    public function goBack()
+    {
+        $this->step = 'list';
+        $this->loadQuizzes();
+    }
+
+    protected function resetQuestionForm()
+    {
+        $this->questionText           = '';
+        $this->generalFeedback        = '';
+        $this->questionPoints         = $this->questionType === 'description' ? '0' : '2';
+        $this->multipleAnswersAllowed = false;
+        $this->options = [
+            ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => ''],
+            ['id' => 'b', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+            ['id' => 'c', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+            ['id' => 'd', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+        ];
+        if ($this->questionType === 'true_false') {
+            $this->options = [
+                ['id' => 'true',  'text' => 'Verdadero', 'is_correct' => true,  'feedback' => ''],
+                ['id' => 'false', 'text' => 'Falso',     'is_correct' => false, 'feedback' => ''],
+            ];
+        }
+        $this->shortAnswers = [
+            ['text' => '', 'grade_fraction' => 100, 'feedback' => ''],
+            ['text' => '', 'grade_fraction' => 100, 'feedback' => ''],
+        ];
+        $this->numericalAnswer    = '';
+        $this->numericalTolerance = '0.05';
+        $this->numericalUnit      = '';
+        $this->numericalFeedback  = '';
+        $this->matchingPairs = [
+            ['stem' => '', 'answer' => ''],
+            ['stem' => '', 'answer' => ''],
+            ['stem' => '', 'answer' => ''],
+        ];
+        $this->matchingDistractors = [];
+    }
+
+    public function render()
+    {
+        $user = auth()->user();
+        $sections = [];
+        if ($this->selectedCourseId) {
+            $sections = CourseSection::where('course_id', $this->selectedCourseId)->orderBy('order')->get();
+        }
+
+        $quizzes = CourseActivity::where('type', 'quiz')
+            ->with(['section.course.category', 'actable.questions'])
+            ->when(!$user->isSoftwareOwner(), function ($q) use ($user) {
+                $q->whereHas('section.course', fn($cq) => $cq->where('institution_id', $user->institution_id));
+            })
+            ->when($this->selectedCourseId, function ($q) {
+                $q->whereHas('section', fn($sq) =>
+                    $sq->where('course_id', $this->selectedCourseId)
+                );
+            })
+            ->latest()
+            ->paginate(8);
+
+        return view('livewire.admin.quiz-manager', [
+            'quizzes'     => $quizzes,
+            'sections'    => $sections,
+            'moodleTypes' => Question::moodleTypes(),
+        ]);
+    }
+}
