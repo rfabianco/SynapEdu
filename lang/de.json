@@ -715,5 +715,13 @@
     "Tu acceso quedó bloqueado de forma permanente. Debes comunicarte con el <strong>Administrador o Docente de la Institución</strong>.": "Ihr Zugang wurde dauerhaft gesperrt. Sie müssen sich an den <strong>Administrator oder Lehrer der Institution</strong> wenden.",
     "el examen": "die Prüfung",
     "🚫 Examen bloqueado: Regresaste al Área Personal / Aula Virtual mientras presentabas «:quiz». Ya no puedes ingresar nuevamente; debes solicitar permiso al Administrador o Docente.": "🚫 Prüfung gesperrt: Sie sind während «:quiz» zum Persönlichen Bereich zurückgekehrt. Sie können nicht mehr eintreten; bitte beantragen Sie die Erlaubnis beim Administrator oder Lehrer.",
-    "🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «:quiz» (:reason). Debes solicitar permiso al Administrador para poder retomarlo.": "🚨 Prüfung GESPERRT: Verstoß gegen Anti-Kopier-Regeln in «:quiz» (:reason). Bitte beantragen Sie die Erlaubnis beim Administrator."
+    "🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «:quiz» (:reason). Debes solicitar permiso al Administrador para poder retomarlo.": "🚨 Prüfung GESPERRT: Verstoß gegen Anti-Kopier-Regeln in «:quiz» (:reason). Bitte beantragen Sie die Erlaubnis beim Administrator.",
+    "Editando pregunta seleccionada": "Ausgewählte Frage wird bearbeitet",
+    "Cancelar edición": "Bearbeitung abbrechen",
+    "Actualizar Pregunta": "Frage aktualisieren",
+    "infracción(es)": "Verstoß/Verstöße",
+    "autorización(es)": "Genehmigung(en)",
+    "Autorizar Retomar": "Fortsetzen genehmigen",
+    "Bloqueado (Anti-Copia)": "Gesperrt (Anti-Kopie)",
+    "🔓 Permiso concedido (Autorización #:count): El estudiante ya puede volver a ingresar y retomar el examen.": "🔓 Genehmigung erteilt (Genehmigung #:count): Der Schüler kann die Prüfung fortsetzen."
 }

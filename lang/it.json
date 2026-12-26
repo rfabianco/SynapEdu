@@ -716,5 +716,13 @@
     "Tu acceso quedó bloqueado de forma permanente. Debes comunicarte con el <strong>Administrador o Docente de la Institución</strong>.": "Il tuo accesso è stato bloccato in modo permanente. Devi contattare l'<strong>Amministratore o Docente dell'Istituzione</strong>.",
     "el examen": "l'esame",
     "🚫 Examen bloqueado: Regresaste al Área Personal / Aula Virtual mientras presentabas «:quiz». Ya no puedes ingresar nuevamente; debes solicitar permiso al Administrador o Docente.": "🚫 Esame bloccato: Sei tornato all'Area Personale durante «:quiz». Non puoi più accedere; devi richiedere il permesso all'Amministratore o Docente.",
-    "🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «:quiz» (:reason). Debes solicitar permiso al Administrador para poder retomarlo.": "🚨 Esame BLOCCATO: Hai violato le norme Anti-Copia in «:quiz» (:reason). Devi richiedere il permesso all'Amministratore per riprenderlo."
+    "🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «:quiz» (:reason). Debes solicitar permiso al Administrador para poder retomarlo.": "🚨 Esame BLOCCATO: Hai violato le norme Anti-Copia in «:quiz» (:reason). Devi richiedere il permesso all'Amministratore per riprenderlo.",
+    "Editando pregunta seleccionada": "Modifica della domanda selezionata",
+    "Cancelar edición": "Annulla modifica",
+    "Actualizar Pregunta": "Aggiorna Domanda",
+    "infracción(es)": "violazione/i",
+    "autorización(es)": "autorizzazione/i",
+    "Autorizar Retomar": "Autorizza Ripresa",
+    "Bloqueado (Anti-Copia)": "Bloccato (Anti-Copia)",
+    "🔓 Permiso concedido (Autorización #:count): El estudiante ya puede volver a ingresar y retomar el examen.": "🔓 Permesso concesso (Autorizzazione #:count): lo studente può riprendere l'esame."
 }

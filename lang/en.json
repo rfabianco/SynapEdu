@@ -882,5 +882,13 @@
     "Tu acceso quedó bloqueado de forma permanente. Debes comunicarte con el <strong>Administrador o Docente de la Institución</strong>.": "Your access has been permanently locked. You must contact the <strong>Institution Administrator or Teacher</strong>.",
     "el examen": "the exam",
     "🚫 Examen bloqueado: Regresaste al Área Personal / Aula Virtual mientras presentabas «:quiz». Ya no puedes ingresar nuevamente; debes solicitar permiso al Administrador o Docente.": "🚫 Exam blocked: You returned to the Personal Area / Virtual Classroom while taking «:quiz». You can no longer re-enter; you must request permission from the Administrator or Teacher.",
-    "🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «:quiz» (:reason). Debes solicitar permiso al Administrador para poder retomarlo.": "🚨 Exam BLOCKED: You violated the Anti-Copy Security rules in «:quiz» (:reason). You must request permission from the Administrator to resume it."
+    "🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «:quiz» (:reason). Debes solicitar permiso al Administrador para poder retomarlo.": "🚨 Exam BLOCKED: You violated the Anti-Copy Security rules in «:quiz» (:reason). You must request permission from the Administrator to resume it.",
+    "Editando pregunta seleccionada": "Editing selected question",
+    "Cancelar edición": "Cancel editing",
+    "Actualizar Pregunta": "Update Question",
+    "infracción(es)": "violation(s)",
+    "autorización(es)": "authorization(s)",
+    "Autorizar Retomar": "Authorize Resume",
+    "Bloqueado (Anti-Copia)": "Blocked (Anti-Copy)",
+    "🔓 Permiso concedido (Autorización #:count): El estudiante ya puede volver a ingresar y retomar el examen.": "🔓 Permission granted (Authorization #:count): The student can now re-enter and resume the exam."
 }

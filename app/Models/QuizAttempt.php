@@ -20,6 +20,7 @@ class QuizAttempt extends Model
         'finished_at',
         'total_score',
         'expelled_count',
+        'reauthorize_count',
         'last_expelled_reason',
         'last_expelled_at',
         'pending_expulsion_notice',
@@ -33,6 +34,7 @@ class QuizAttempt extends Model
             'last_expelled_at'         => 'datetime',
             'total_score'              => 'decimal:2',
             'expelled_count'           => 'integer',
+            'reauthorize_count'        => 'integer',
             'pending_expulsion_notice' => 'boolean',
         ];
     }

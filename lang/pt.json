@@ -122,7 +122,7 @@
     "Cerrar": "Fechar",
     "¿Estás seguro de eliminar este registro?": "Tem certeza de que deseja excluir este registro?",
     "¿Eliminar este registro de pago?": "Excluir este registro de pagamento?",
-    "¿Quitar esta pregunta del examen?": "Remover esta pergunta da prova?",
+    "¿Quitar esta pregunta del examen?": "Remover esta pergunta do exame?",
     "Limpiar": "Limpar",
     "Quitar": "Remover",
     "Guardando...": "Salvando...",
@@ -719,5 +719,13 @@
     "Tu acceso quedó bloqueado de forma permanente. Debes comunicarte con el <strong>Administrador o Docente de la Institución</strong>.": "Seu acesso foi bloqueado permanentemente. Você deve entrar em contato com o <strong>Administrador ou Professor da Instituição</strong>.",
     "el examen": "o exame",
     "🚫 Examen bloqueado: Regresaste al Área Personal / Aula Virtual mientras presentabas «:quiz». Ya no puedes ingresar nuevamente; debes solicitar permiso al Administrador o Docente.": "🚫 Exame bloqueado: Você retornou à Área Pessoal / Sala de Aula Virtual durante «:quiz». Não pode mais entrar; deve solicitar permissão ao Administrador ou Professor.",
-    "🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «:quiz» (:reason). Debes solicitar permiso al Administrador para poder retomarlo.": "🚨 Exame BLOQUEADO: Você violou as regras Anti-Cópia em «:quiz» (:reason). Deve solicitar permissão ao Administrador para retomá-lo."
+    "🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «:quiz» (:reason). Debes solicitar permiso al Administrador para poder retomarlo.": "🚨 Exame BLOQUEADO: Você violou as regras Anti-Cópia em «:quiz» (:reason). Deve solicitar permissão ao Administrador para retomá-lo.",
+    "Editando pregunta seleccionada": "Editando pergunta selecionada",
+    "Cancelar edición": "Cancelar edição",
+    "Actualizar Pregunta": "Atualizar Pergunta",
+    "infracción(es)": "infração(ões)",
+    "autorización(es)": "autorização(ões)",
+    "Autorizar Retomar": "Autorizar Retomada",
+    "Bloqueado (Anti-Copia)": "Bloqueado (Anti-Cópia)",
+    "🔓 Permiso concedido (Autorización #:count): El estudiante ya puede volver a ingresar y retomar el examen.": "🔓 Permissão concedida (Autorização #:count): o estudante já pode retomar o exame."
 }

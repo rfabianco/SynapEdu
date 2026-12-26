@@ -207,10 +207,7 @@ class QuizTake extends Component
 
             // Si el estudiante incumplió las reglas Anti-Copia o abandonó el examen regresando al Área Personal / Aula Virtual,
             // bloquear acceso hasta que el Admin autorice/reinicie
-            if (!$canManage && (
-                $this->attempt->status === 'blocked_anticheat'
-                || (($this->quiz->enable_anti_cheat ?? true) && (int) $this->attempt->expelled_count > 0)
-            )) {
+            if (!$canManage && $this->attempt->status === 'blocked_anticheat') {
                 $this->isBlockedByAntiCheat = true;
                 return;
             }
@@ -696,14 +693,15 @@ class QuizTake extends Component
         }
 
         $att = QuizAttempt::where('quiz_id', $this->quiz->id)->findOrFail($attemptId);
+        $newReauthCount = ((int) $att->reauthorize_count) + 1;
         $att->update([
             'status'                   => 'in_progress',
-            'expelled_count'           => 0,
+            'reauthorize_count'        => $newReauthCount,
             'pending_expulsion_notice' => false,
             'last_expelled_reason'     => null,
         ]);
 
-        session()->flash('status', '🔓 Permiso concedido: El estudiante ya puede volver a ingresar y retomar el examen.');
+        session()->flash('status', __('🔓 Permiso concedido (Autorización #:count): El estudiante ya puede volver a ingresar y retomar el examen.', ['count' => $newReauthCount]));
     }
 
     /**

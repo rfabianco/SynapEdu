@@ -1445,18 +1445,25 @@
                                                 <span class="text-gray-400 font-mono block">{{ $att->user?->username ?? $att->user?->email }}</span>
                                             </td>
                                             <td class="px-4 py-2.5">
-                                                @if($att->status === 'finished')
-                                                    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Finalizado</span>
-                                                @elseif($att->status === 'blocked_anticheat' || $att->expelled_count > 0)
-                                                    <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold">🚫 Bloqueado (Anti-Copia)</span>
-                                                @else
-                                                    <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">En curso</span>
-                                                @endif
-                                                @if($att->expelled_count > 0)
-                                                    <span class="ml-1 px-2 py-0.5 rounded bg-red-100 text-red-800 font-extrabold" title="{{ $att->last_expelled_reason }}">
-                                                        🚨 {{ $att->expelled_count }} infracción(es)
-                                                    </span>
-                                                @endif
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    @if($att->status === 'finished')
+                                                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold whitespace-nowrap">{{ __('Finalizado') }}</span>
+                                                    @elseif($att->status === 'blocked_anticheat')
+                                                        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold whitespace-nowrap">🚫 {{ __('Bloqueado (Anti-Copia)') }}</span>
+                                                    @else
+                                                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold whitespace-nowrap">{{ __('En curso') }}</span>
+                                                    @endif
+                                                    @if($att->expelled_count > 0)
+                                                        <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-extrabold whitespace-nowrap" title="{{ $att->last_expelled_reason }}">
+                                                            🚨 {{ $att->expelled_count }} {{ __('infracción(es)') }}
+                                                        </span>
+                                                    @endif
+                                                    @if(($att->reauthorize_count ?? 0) > 0)
+                                                        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-extrabold whitespace-nowrap">
+                                                            🔓 {{ $att->reauthorize_count }} {{ __('autorización(es)') }}
+                                                        </span>
+                                                    @endif
+                                                </div>
                                             </td>
                                             <td class="px-4 py-2.5 font-extrabold text-indigo-700">
                                                 {{ $att->total_score ?? '0.00' }} pts
@@ -1465,11 +1472,11 @@
                                                 {{ $att->started_at?->format('d/m/Y H:i') }}
                                             </td>
                                             <td class="px-4 py-2.5 text-right space-x-1.5">
-                                                @if($att->status === 'blocked_anticheat' || $att->expelled_count > 0)
+                                                @if($att->status === 'blocked_anticheat')
                                                     <button type="button"
                                                         wire:click="authorizeBlockedStudent({{ $att->id }})"
                                                         class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-extrabold">
-                                                        🔓 Autorizar Retomar
+                                                        🔓 {{ __('Autorizar Retomar') }}
                                                     </button>
                                                 @endif
                                                 <button type="button"

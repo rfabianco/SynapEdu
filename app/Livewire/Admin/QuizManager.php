@@ -49,6 +49,8 @@ class QuizManager extends Component
     // ── Paso 3: Banco de Preguntas (10 Tipos Moodle 1.9) ────────────
     #[Locked]
     public ?int   $currentQuizId      = null;
+    #[Locked]
+    public ?int   $editingQuestionId  = null;
     public int    $selectedPartNumber = 1;
     public string $questionText       = '';
     public string $generalFeedback    = '';
@@ -656,6 +658,36 @@ class QuizManager extends Component
             $videoUrl = '/storage/' . $stored;
         }
 
+        $partObj = collect($this->partsConfig)->firstWhere('number', (int) $this->selectedPartNumber);
+        $partTitle = $partObj['title'] ?? ('Parte ' . $this->selectedPartNumber);
+
+        if ($this->editingQuestionId) {
+            $question = $quiz->questions()->where('questions.id', $this->editingQuestionId)->firstOrFail();
+            $question->update([
+                'name'                => mb_substr($plainTitle, 0, 60),
+                'question_text'       => $finalQuestionText,
+                'type'                => $this->questionType,
+                'default_mark'        => $points,
+                'general_feedback'    => $this->generalFeedback ?: null,
+                'video_url'           => $videoUrl,
+                'require_video_watch' => $videoUrl ? (bool) $this->questionRequireVideoWatch : false,
+                'options'             => $payloadOptions,
+            ]);
+
+            $quiz->questions()->updateExistingPivot($question->id, [
+                'max_mark'    => $points,
+                'part_number' => (int) $this->selectedPartNumber,
+                'part_title'  => $partTitle,
+            ]);
+
+            $this->currentQuiz = Quiz::with('questions')->findOrFail($this->currentQuizId);
+            $this->editingQuestionId = null;
+            $this->resetQuestionForm();
+            $this->dispatch('summernote-reset');
+            session()->flash('success', "✅ Pregunta actualizada correctamente en '{$partTitle}'.");
+            return;
+        }
+
         $question = Question::create([
             'category_id'      => $category->id,
             'name'             => mb_substr($plainTitle, 0, 60),
@@ -667,9 +699,6 @@ class QuizManager extends Component
             'require_video_watch' => $videoUrl ? (bool) $this->questionRequireVideoWatch : false,
             'options'          => $payloadOptions,
         ]);
-
-        $partObj = collect($this->partsConfig)->firstWhere('number', (int) $this->selectedPartNumber);
-        $partTitle = $partObj['title'] ?? ('Parte ' . $this->selectedPartNumber);
 
         $nextOrder = $quiz->questions()->count() + 1;
         $quiz->questions()->attach($question->id, [
@@ -703,10 +732,85 @@ class QuizManager extends Component
         session()->flash('success', "✅ Pregunta #{$nextOrder} ({$typeLabel}) añadida a '{$partTitle}'.");
     }
 
+    public function editQuestion(int $questionId)
+    {
+        $this->ensureStaff();
+        $quiz = $this->findScopedQuiz((int) $this->currentQuizId);
+        $q = $quiz->questions()->where('questions.id', $questionId)->firstOrFail();
+
+        $this->editingQuestionId = $q->id;
+        $this->selectedPartNumber = (int) ($q->pivot->part_number ?? 1);
+        $this->questionType = $q->type;
+        $this->questionPoints = (string) ($q->pivot->max_mark ?? $q->default_mark ?? 2);
+        $this->questionText = $q->question_text ?? '';
+        $this->generalFeedback = $q->general_feedback ?? '';
+        $this->questionVideoUrl = $q->video_url ?? '';
+        $this->questionVideoUpload = null;
+        $this->questionRequireVideoWatch = !empty($q->video_url) ? (bool) ($q->require_video_watch ?? false) : true;
+
+        $opts = is_array($q->options) ? $q->options : [];
+
+        if (in_array($q->type, ['multiple_choice', 'true_false'], true)) {
+            $this->multipleAnswersAllowed = !empty($opts['multiple_answers']);
+            $choices = isset($opts['choices']) && is_array($opts['choices']) ? $opts['choices'] : $opts;
+            if (!empty($choices) && is_array($choices)) {
+                $this->options = array_values(array_map(function ($c, $idx) {
+                    return [
+                        'id'         => $c['id'] ?? chr(97 + $idx),
+                        'text'       => (string) ($c['text'] ?? ''),
+                        'is_correct' => (bool) ($c['is_correct'] ?? false),
+                        'feedback'   => (string) ($c['feedback'] ?? ''),
+                    ];
+                }, $choices, array_keys($choices)));
+            }
+        } elseif ($q->type === 'short_answer') {
+            $this->shortAnswerCaseSensitive = (bool) ($opts['case_sensitive'] ?? false);
+            $answers = $opts['answers'] ?? [];
+            $this->shortAnswers = !empty($answers) ? array_values($answers) : [
+                ['text' => '', 'grade_fraction' => 100, 'feedback' => ''],
+            ];
+        } elseif ($q->type === 'numerical') {
+            $this->numericalAnswer    = (string) ($opts['answer'] ?? '');
+            $this->numericalTolerance = (string) ($opts['tolerance'] ?? '0.05');
+            $this->numericalUnit      = (string) ($opts['unit'] ?? '');
+            $this->numericalFeedback  = (string) ($opts['feedback'] ?? '');
+        } elseif ($q->type === 'calculated') {
+            $this->calculatedFormula   = (string) ($opts['formula'] ?? '{a} + {b}');
+            $this->calculatedTolerance = (string) ($opts['tolerance'] ?? '0.1');
+            if (!empty($opts['wildcards']) && is_array($opts['wildcards'])) {
+                $this->calculatedWildcards = $opts['wildcards'];
+            }
+        } elseif (in_array($q->type, ['matching', 'random_short_answer_matching'], true)) {
+            $pairs = $opts['pairs'] ?? [];
+            $this->matchingPairs = !empty($pairs) ? array_values($pairs) : [
+                ['stem' => '', 'answer' => ''],
+                ['stem' => '', 'answer' => ''],
+            ];
+            $this->matchingDistractors = array_values($opts['distractors'] ?? []);
+            $this->randomMatchingCount = (int) ($opts['select_count'] ?? 3);
+        } elseif ($q->type === 'essay') {
+            $this->essayLines      = (int) ($opts['response_lines'] ?? 10);
+            $this->essayGraderInfo = (string) ($opts['grader_info'] ?? '');
+        }
+
+        $this->dispatch('summernote-set', model: 'questionText', content: $this->questionText);
+        $this->dispatch('summernote-set', model: 'generalFeedback', content: $this->generalFeedback);
+    }
+
+    public function cancelEditQuestion()
+    {
+        $this->editingQuestionId = null;
+        $this->resetQuestionForm();
+        $this->dispatch('summernote-reset');
+    }
+
     public function removeQuestion(int $questionId)
     {
         $quiz = $this->findScopedQuiz((int) $this->currentQuizId);
         $quiz->questions()->detach($questionId);
+        if ($this->editingQuestionId === $questionId) {
+            $this->cancelEditQuestion();
+        }
         $this->currentQuiz = $this->findScopedQuiz((int) $this->currentQuizId);
     }
 
@@ -743,6 +847,7 @@ class QuizManager extends Component
 
     public function goBack()
     {
+        $this->editingQuestionId = null;
         $this->step = 'list';
         $this->loadQuizzes();
     }

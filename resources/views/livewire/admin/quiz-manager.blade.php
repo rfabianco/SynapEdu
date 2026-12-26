@@ -908,10 +908,31 @@
                             />
                         </div>
 
-                        <button type="submit"
-                            class="w-full rounded-xl bg-indigo-600 py-3 text-sm font-extrabold text-white shadow-md hover:bg-indigo-500 transition">
-                            ➕ Guardar Pregunta ({{ $activeTypeMeta['label'] }}) en {{ $activePartObj['title'] ?? ('Parte ' . $selectedPartNumber) }}
-                        </button>
+                        @if($editingQuestionId)
+                            <div class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 flex items-center justify-between text-xs font-bold text-indigo-900">
+                                <span>✏️ {{ __('Editando pregunta seleccionada') }} (#{{ $editingQuestionId }})</span>
+                                <button type="button" wire:click="cancelEditQuestion" class="text-indigo-700 hover:underline font-extrabold">
+                                    {{ __('Cancelar edición') }}
+                                </button>
+                            </div>
+                        @endif
+
+                        <div class="flex items-center gap-2">
+                            @if($editingQuestionId)
+                                <button type="button" wire:click="cancelEditQuestion"
+                                    class="rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 transition">
+                                    {{ __('Cancelar') }}
+                                </button>
+                            @endif
+                            <button type="submit"
+                                class="flex-1 rounded-xl {{ $editingQuestionId ? 'bg-amber-600 hover:bg-amber-500' : 'bg-indigo-600 hover:bg-indigo-500' }} py-3 text-sm font-extrabold text-white shadow-md transition">
+                                @if($editingQuestionId)
+                                    💾 {{ __('Actualizar Pregunta') }} ({{ $activeTypeMeta['label'] }}) — {{ $activePartObj['title'] ?? ('Parte ' . $selectedPartNumber) }}
+                                @else
+                                    ➕ {{ __('Guardar Pregunta') }} ({{ $activeTypeMeta['label'] }}) — {{ $activePartObj['title'] ?? ('Parte ' . $selectedPartNumber) }}
+                                @endif
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -951,21 +972,32 @@
 
                                 <div class="space-y-3">
                                     @forelse($partQuestions as $q)
-                                        <div class="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                                        <div class="rounded-xl border {{ $editingQuestionId === $q->id ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/30' : 'border-gray-200 bg-white' }} p-3.5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                                             <div class="flex items-start justify-between gap-2">
-                                                <div class="flex items-center gap-1.5">
+                                                <div class="flex flex-wrap items-center gap-1.5">
                                                     <span class="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-indigo-700">
                                                         {{ $q->type_icon }} {{ $q->type_label }}
                                                     </span>
                                                     <span class="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
                                                         {{ $q->pivot->max_mark }} pt(s)
                                                     </span>
+                                                    @if(!empty($q->video_url))
+                                                        <span class="rounded bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800">
+                                                            🎬 {{ $q->require_video_watch ? 'Video 🔒' : 'Video' }}
+                                                        </span>
+                                                    @endif
                                                 </div>
-                                                <button wire:click="removeQuestion({{ $q->id }})"
-                                                    data-confirm="¿Quitar esta pregunta del examen?"
-                                                    class="rounded bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-600 hover:bg-red-100">
-                                                    Quitar
-                                                </button>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <button type="button" wire:click="editQuestion({{ $q->id }})"
+                                                        class="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100">
+                                                        ✏️ {{ __('Editar') }}
+                                                    </button>
+                                                    <button type="button" wire:click="removeQuestion({{ $q->id }})"
+                                                        data-confirm="{{ __('¿Quitar esta pregunta del examen?') }}"
+                                                        class="rounded bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-600 hover:bg-red-100">
+                                                        {{ __('Quitar') }}
+                                                    </button>
+                                                </div>
                                             </div>
 
                                             <div class="mt-2 text-xs text-gray-900 dark:text-white rich-content">
