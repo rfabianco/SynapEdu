@@ -31,6 +31,8 @@ class Question extends Model
         'type',
         'default_mark',
         'general_feedback',
+        'video_url',
+        'require_video_watch',
         'options',
     ];
 
@@ -39,6 +41,7 @@ class Question extends Model
         return [
             'options' => 'array',
             'default_mark' => 'decimal:2',
+            'require_video_watch' => 'boolean',
         ];
     }
 

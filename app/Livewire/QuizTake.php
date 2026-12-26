@@ -90,6 +90,9 @@ class QuizTake extends Component
     public string $newGeneralFeedback = '';
     public string $newQuestionType = 'multiple_choice';
     public string $newQuestionPoints = '2';
+    public string $newQuestionVideoUrl = '';
+    public $newQuestionVideoUpload = null;
+    public bool $newQuestionRequireVideoWatch = true;
     public bool   $multipleAnswersAllowed = false;
     public array  $newOptions = [
         ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => ''],
@@ -679,7 +682,7 @@ class QuizTake extends Component
 
         $this->isBlockedByAntiCheat = true;
         $quizTitle = $this->quiz->activity?->title ?? 'el examen';
-        session()->flash('error', "🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «{$quizTitle}» ({$reason}). Debes solicitar permiso al Administrador para poder retomarlo.");
+        session()->flash('error', __('🚨 Examen BLOQUEADO: Incumpliste las normas de Seguridad Anti-Copia en «:quiz» (:reason). Debes solicitar permiso al Administrador para poder retomarlo.', ['quiz' => $quizTitle, 'reason' => __($reason)]));
     }
 
     /**
@@ -954,6 +957,9 @@ class QuizTake extends Component
         $this->newQuestionPoints = (string) ($q->pivot->max_mark ?? $q->default_mark ?? 2);
         $this->newQuestionText = $q->question_text ?? '';
         $this->newGeneralFeedback = $q->general_feedback ?? '';
+        $this->newQuestionVideoUrl = $q->video_url ?? '';
+        $this->newQuestionVideoUpload = null;
+        $this->newQuestionRequireVideoWatch = !empty($q->video_url) ? (bool) ($q->require_video_watch ?? false) : true;
 
         $opts = $q->options ?? [];
         if ($q->type === 'multiple_choice' || $q->type === 'true_false') {
@@ -1017,6 +1023,9 @@ class QuizTake extends Component
         $this->editingQuestionId = null;
         $this->newQuestionText = '';
         $this->newGeneralFeedback = '';
+        $this->newQuestionVideoUrl = '';
+        $this->newQuestionVideoUpload = null;
+        $this->newQuestionRequireVideoWatch = true;
         $this->newQuestionType = 'multiple_choice';
         $this->newQuestionPoints = '2';
         $this->multipleAnswersAllowed = false;
@@ -1105,6 +1114,17 @@ class QuizTake extends Component
         $partObj = collect($this->partsConfig)->firstWhere('number', (int) $this->selectedPartNumber);
         $partTitle = $partObj['title'] ?? ('Parte ' . $this->selectedPartNumber);
 
+        $videoUrl = trim($this->newQuestionVideoUrl) ?: null;
+        if ($this->newQuestionVideoUpload) {
+            $this->validate([
+                'newQuestionVideoUpload' => 'file|mimes:mp4,webm,ogg|max:51200',
+            ]);
+            $instId = $this->quiz->course?->institution_id ?? auth()->user()?->institution_id;
+            $baseFolder = \App\Support\InstitutionStorageManager::baseFolder(null, $instId);
+            $path = $this->newQuestionVideoUpload->store($baseFolder . '/videos', 'public');
+            $videoUrl = '/storage/' . ltrim($path, '/');
+        }
+
         if ($this->editingQuestionId) {
             $question = Question::findOrFail($this->editingQuestionId);
             $question->update([
@@ -1113,6 +1133,8 @@ class QuizTake extends Component
                 'type'             => $this->newQuestionType,
                 'default_mark'     => $points,
                 'general_feedback' => $this->newGeneralFeedback ?: null,
+                'video_url'        => $videoUrl,
+                'require_video_watch' => $videoUrl ? (bool) $this->newQuestionRequireVideoWatch : false,
                 'options'          => $payloadOptions,
             ]);
 
@@ -1125,6 +1147,9 @@ class QuizTake extends Component
             $this->editingQuestionId = null;
             $this->newQuestionText = '';
             $this->newGeneralFeedback = '';
+            $this->newQuestionVideoUrl = '';
+            $this->newQuestionVideoUpload = null;
+            $this->newQuestionRequireVideoWatch = true;
             $this->matchingDistractors = [];
             $this->dispatch('summernote-reset');
             $this->refreshQuiz();
@@ -1139,6 +1164,8 @@ class QuizTake extends Component
             'type'             => $this->newQuestionType,
             'default_mark'     => $points,
             'general_feedback' => $this->newGeneralFeedback ?: null,
+            'video_url'        => $videoUrl,
+            'require_video_watch' => $videoUrl ? (bool) $this->newQuestionRequireVideoWatch : false,
             'options'          => $payloadOptions,
         ]);
 
@@ -1152,6 +1179,9 @@ class QuizTake extends Component
 
         $this->newQuestionText = '';
         $this->newGeneralFeedback = '';
+        $this->newQuestionVideoUrl = '';
+        $this->newQuestionVideoUpload = null;
+        $this->newQuestionRequireVideoWatch = true;
         $this->matchingDistractors = [];
         $this->dispatch('summernote-reset');
         $this->refreshQuiz();

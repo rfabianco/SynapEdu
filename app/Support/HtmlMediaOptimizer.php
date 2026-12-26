@@ -84,4 +84,52 @@ class HtmlMediaOptimizer
 
         return $html;
     }
+
+    /**
+     * Convierte una URL de YouTube, Vimeo o archivo local /storage/*.mp4|webm|ogg
+     * en un arreglo seguro para renderizar el reproductor de video.
+     */
+    public static function resolveVideoEmbed(?string $url, bool $strictMode = false): ?array
+    {
+        $url = trim((string) $url);
+        if ($url === '') {
+            return null;
+        }
+
+        // YouTube (watch?v=, youtu.be/, shorts/, embed/)
+        if (preg_match('/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,20})/i', $url, $m)) {
+            $params = $strictMode
+                ? '?enablejsapi=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1'
+                : '?enablejsapi=1&rel=0';
+            return [
+                'kind'     => 'iframe',
+                'provider' => 'youtube',
+                'video_id' => $m[1],
+                'src'      => 'https://www.youtube.com/embed/' . $m[1] . $params,
+            ];
+        }
+
+        // Vimeo
+        if (preg_match('/vimeo\.com\/(?:video\/)?(\d{5,15})/i', $url, $m)) {
+            $params = $strictMode ? '?api=1&controls=0' : '?api=1';
+            return [
+                'kind'     => 'iframe',
+                'provider' => 'vimeo',
+                'video_id' => $m[1],
+                'src'      => 'https://player.vimeo.com/video/' . $m[1] . $params,
+            ];
+        }
+
+        // Video subido en almacenamiento local (/storage/...) o enlace directo https://...mp4/webm/ogg
+        if (str_starts_with($url, '/storage/') || preg_match('/^https?:\/\/.+\.(mp4|webm|ogg)(\?.*)?$/i', $url)) {
+            return [
+                'kind'     => 'video',
+                'provider' => 'html5',
+                'video_id' => null,
+                'src'      => $url,
+            ];
+        }
+
+        return null;
+    }
 }

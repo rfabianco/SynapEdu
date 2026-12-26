@@ -20,6 +20,7 @@ class Assignment extends Model
         'max_files',
         'max_file_size_mb',
         'max_grade',
+        'video_url',
     ];
 
     protected function casts(): array

@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+[x-cloak] {
+    display: none !important;
+}
+
 /* Mejoras globales para Tema Oscuro (Dark Mode) en tablas, tarjetas, inputs y modales */
 .dark body {
     background-color: #0f172a;

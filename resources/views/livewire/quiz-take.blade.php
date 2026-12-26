@@ -368,6 +368,30 @@
                         </div>
                     @endif
 
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-2">
+                        <label class="block text-xs font-extrabold text-indigo-900">
+                            🎬 {{ __('Video de Apoyo (Opcional: YouTube, Vimeo o subir MP4/WebM)') }}
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" wire:model="newQuestionVideoUrl" placeholder="https://www.youtube.com/watch?v=..."
+                                class="w-full rounded-xl border-gray-300 text-xs">
+                            <div>
+                                <input type="file" wire:model="newQuestionVideoUpload" accept="video/mp4,video/webm,video/ogg"
+                                    class="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                                <div wire:loading wire:target="newQuestionVideoUpload" class="text-[11px] font-bold text-indigo-700 mt-1">
+                                    ⏳ Subiendo video...
+                                </div>
+                                @error('newQuestionVideoUpload') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-2 pt-1 cursor-pointer select-none">
+                            <input type="checkbox" wire:model="newQuestionRequireVideoWatch" class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-xs font-bold text-indigo-900">
+                                🔒 {{ __('Requerir ver el video completo antes de habilitar las preguntas') }}
+                            </span>
+                        </label>
+                    </div>
+
                     <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
                         <label class="block text-xs font-bold text-amber-900 mb-1">💡 Retroalimentación General:</label>
                         <x-summernote
@@ -451,40 +475,40 @@
                 </div>
                 <div>
                     <span class="px-3 py-1 text-xs font-extrabold uppercase tracking-wider bg-rose-950/60 rounded-full">
-                        Examen Bloqueado por Seguridad
+                        {{ __('Examen Bloqueado por Seguridad') }}
                     </span>
                     <h2 class="text-2xl font-extrabold mt-1.5">
-                        Has incumplido las normas de Seguridad
+                        {{ __('Has incumplido las normas de Seguridad') }}
                     </h2>
                     <p class="text-rose-100 text-sm mt-0.5">
-                        Ya no tienes oportunidad de retomar este examen por cuenta propia.
+                        {{ __('Ya no tienes oportunidad de retomar este examen por cuenta propia.') }}
                     </p>
                 </div>
             </div>
 
             <div class="p-8 space-y-5">
                 <div class="rounded-2xl bg-rose-50 border-l-4 border-rose-600 p-5 text-sm text-rose-950 space-y-2">
-                    <div class="font-extrabold text-rose-800">📋 Motivo del Bloqueo Registrado:</div>
+                    <div class="font-extrabold text-rose-800">📋 {{ __('Motivo del Bloqueo Registrado:') }}</div>
                     <p class="text-xs leading-relaxed">
-                        {{ $attempt?->last_expelled_reason ?: 'Se detectó que minimizaste la ventana, cambiaste de pestaña/página o intentaste usar herramientas externas durante la evaluación.' }}
+                        {{ $attempt?->last_expelled_reason ? __($attempt->last_expelled_reason) : __('Se detectó que minimizaste la ventana, cambiaste de pestaña/página o intentaste usar herramientas externas durante la evaluación.') }}
                     </p>
                     @if($attempt?->last_expelled_at)
                         <div class="text-[11px] font-bold text-rose-700">
-                            🕒 Fecha y hora del evento: {{ $attempt->last_expelled_at->format('d/m/Y h:i:s A') }}
+                            🕒 {{ __('Fecha y hora del evento:') }} {{ $attempt->last_expelled_at->format('d/m/Y h:i:s A') }}
                         </div>
                     @endif
                 </div>
 
                 <div class="rounded-2xl bg-amber-50 border border-amber-200 p-5 text-xs text-amber-950 leading-relaxed">
-                    🔐 <strong>¿Cómo volver a presentar el examen?</strong><br>
-                    Tu acceso quedó bloqueado de forma permanente. Debes comunicarte con el <strong>Administrador o Docente de la Institución</strong>.
+                    🔐 <strong>{{ __('¿Cómo volver a presentar el examen?') }}</strong><br>
+                    {!! __('Tu acceso quedó bloqueado de forma permanente. Debes comunicarte con el <strong>Administrador o Docente de la Institución</strong>.') !!}
                 </div>
 
                 <div class="flex justify-end pt-3 border-t border-gray-100 dark:border-gray-700">
-                    <a href="{{ route('dashboard') }}"
-                        class="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 px-6 py-3 text-xs font-extrabold text-white shadow transition">
-                        ← Volver al Área Personal
-                    </a>
+                    <button type="button" onclick="window.location.reload()"
+                        class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-6 py-3 text-xs font-extrabold text-white shadow transition">
+                        🔄 {{ __('Recargar Examen (Ya tengo autorización)') }}
+                    </button>
                 </div>
             </div>
         </div>
@@ -926,10 +950,16 @@
                     </div>
                 @endif
 
-                <form wire:submit.prevent="openSubmitConfirmModal" class="space-y-8">
+                <form wire:submit.prevent="openSubmitConfirmModal"
+                    x-data="window.quizVideoGate({
+                        storageKey: 'synapedu_watched_videos_{{ $attempt?->id ?? ('preview_' . $quiz->id) }}',
+                        isInstructor: {{ $canManage ? 'true' : 'false' }}
+                    })"
+                    class="space-y-8">
                     @php
                         $globalQuestionIndex = 1;
                         $partsToRender = $canManage ? $activeExamParts : $activeExamParts->filter(fn($p) => (int) $p['number'] === (int) $currentPartNumber)->values();
+                        $currentPartRequiredVideoIds = [];
                     @endphp
 
                     @foreach($partsToRender as $part)
@@ -995,7 +1025,28 @@
                                 @endif
 
                                 {{-- Renderizado Polimórfico de cada uno de los 10 Tipos de Preguntas Moodle 1.9 --}}
+                                @php
+                                    $partDescRequiredVideoIds = $partQuestions
+                                        ->filter(fn($pq) => $pq->type === 'description' && !empty($pq->video_url) && (bool) ($pq->require_video_watch ?? false))
+                                        ->pluck('id')
+                                        ->map(fn($id) => (int) $id)
+                                        ->values()
+                                        ->all();
+                                    $partAllRequiredVideoIds = $partQuestions
+                                        ->filter(fn($pq) => !empty($pq->video_url) && (bool) ($pq->require_video_watch ?? false))
+                                        ->pluck('id')
+                                        ->map(fn($id) => (int) $id)
+                                        ->values()
+                                        ->all();
+                                    if ((int) $part['number'] === (int) $currentPartNumber) {
+                                        $currentPartRequiredVideoIds = $partAllRequiredVideoIds;
+                                    }
+                                @endphp
                                 @foreach($partQuestions as $q)
+                                    @php
+                                        $qRequiresOwnVideo = !empty($q->video_url) && (bool) ($q->require_video_watch ?? false);
+                                        $isBlockedByPartDesc = !$canManage && ($q->type !== 'description') && !empty($partDescRequiredVideoIds);
+                                    @endphp
                                     <div id="question-card-{{ $q->id }}" class="scroll-mt-36 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                                         <div class="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-700">
                                             <div class="flex items-center gap-2">
@@ -1017,6 +1068,103 @@
                                             @endif
                                         </div>
 
+                                        {{-- SI LA PARTE TIENE UN VIDEO DE INSTRUCCIÓN OBLIGATORIO Y AÚN NO SE TERMINA DE VER, OCULTAR PREGUNTA --}}
+                                        @if($isBlockedByPartDesc)
+                                            <div x-show="!allWatched({{ json_encode($partDescRequiredVideoIds) }})" x-cloak
+                                                class="mt-4 rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/70 p-5 text-center dark:border-indigo-800 dark:bg-indigo-950/30">
+                                                <div class="text-sm font-extrabold text-indigo-900 dark:text-indigo-200">
+                                                    🔒 {{ __('Mira el video completo para habilitar esta pregunta') }}
+                                                </div>
+                                                <p class="mt-1 text-xs text-indigo-700 dark:text-indigo-300">
+                                                    {{ __('Una vez finalice la reproducción del video superior, las preguntas se desbloquearán automáticamente.') }}
+                                                </p>
+                                            </div>
+                                        @endif
+
+                                        <div @if($isBlockedByPartDesc) x-show="allWatched({{ json_encode($partDescRequiredVideoIds) }})" x-cloak @endif>
+                                        {{-- VIDEO DE APOYO DE LA PREGUNTA (SI EL DOCENTE CONFIGURÓ UNO) --}}
+                                        @php
+                                            $strictVideo = $qRequiresOwnVideo && !$canManage;
+                                            $qVideo = \App\Support\HtmlMediaOptimizer::resolveVideoEmbed($q->video_url ?? null, $strictVideo);
+                                        @endphp
+                                        @if($qVideo)
+                                            @if($strictVideo)
+                                                {{-- MODO ESTRICTO: 1 sola reproducción, sin adelantar/retroceder, y se oculta al terminar --}}
+                                                <div x-show="!isWatched({{ $q->id }})" x-cloak class="mt-4 max-w-3xl space-y-2.5">
+                                                    <div wire:ignore class="relative rounded-2xl overflow-hidden border-2 border-indigo-300 bg-slate-950 shadow-md aspect-video">
+                                                        @if($qVideo['kind'] === 'iframe')
+                                                            <iframe
+                                                                id="video-player-{{ $q->id }}"
+                                                                data-video-provider="{{ $qVideo['provider'] ?? 'iframe' }}"
+                                                                data-question-id="{{ $q->id }}"
+                                                                src="{{ $qVideo['src'] }}"
+                                                                class="w-full h-full pointer-events-none select-none" frameborder="0"
+                                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+                                                        @else
+                                                            <video
+                                                                id="video-player-{{ $q->id }}"
+                                                                data-video-provider="html5"
+                                                                data-question-id="{{ $q->id }}"
+                                                                @contextmenu.prevent
+                                                                @timeupdate="guardHtml5Seek($event)"
+                                                                @seeking="guardHtml5Seek($event)"
+                                                                @ended="markWatched({{ $q->id }})"
+                                                                src="{{ $qVideo['src'] }}" playsinline disablePictureInPicture controlsList="nodownload noplaybackrate"
+                                                                class="w-full h-full object-contain pointer-events-none select-none"></video>
+                                                        @endif
+
+                                                        {{-- Overlay inicial antes de iniciar reproducción --}}
+                                                        <div x-show="!isPlaying({{ $q->id }})"
+                                                            class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 text-center">
+                                                            <button type="button" @click="startStrictVideo({{ $q->id }})"
+                                                                class="inline-flex items-center gap-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 px-6 py-3.5 text-sm font-extrabold text-white shadow-xl transition transform hover:scale-105">
+                                                                ▶ {{ __('Reproducir Video (1 sola vez)') }}
+                                                            </button>
+                                                            <p class="mt-2.5 text-xs font-semibold text-slate-200 max-w-md">
+                                                                🔒 {{ __('Video de orientación única: no se puede pausar, adelantar ni retroceder. Al finalizar se cerrará el video y se habilitarán las preguntas.') }}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div x-show="isPlaying({{ $q->id }})" x-cloak class="inline-flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900">
+                                                        🎬 {{ __('Reproduciendo video de orientación (sin adelantar ni retroceder)... Las preguntas se habilitarán al finalizar.') }}
+                                                    </div>
+                                                </div>
+
+                                                <div x-show="isWatched({{ $q->id }})" x-cloak class="mt-4 max-w-3xl rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 flex items-center gap-2">
+                                                    <span>✅</span>
+                                                    <span>{{ __('Video de orientación finalizado y cerrado — Ya puedes responder las preguntas.') }}</span>
+                                                </div>
+                                            @else
+                                                {{-- MODO LIBRE / DOCENTE --}}
+                                                <div wire:ignore class="mt-4 rounded-2xl overflow-hidden border border-indigo-200 bg-slate-950 shadow-md aspect-video max-w-3xl">
+                                                    @if($qVideo['kind'] === 'iframe')
+                                                        <iframe
+                                                            id="video-player-{{ $q->id }}"
+                                                            data-video-provider="{{ $qVideo['provider'] ?? 'iframe' }}"
+                                                            data-question-id="{{ $q->id }}"
+                                                            src="{{ $qVideo['src'] }}"
+                                                            class="w-full h-full" frameborder="0"
+                                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                            allowfullscreen></iframe>
+                                                    @else
+                                                        <video
+                                                            id="video-player-{{ $q->id }}"
+                                                            @ended="markWatched({{ $q->id }})"
+                                                            src="{{ $qVideo['src'] }}" controls playsinline class="w-full h-full object-contain"></video>
+                                                    @endif
+                                                </div>
+                                            @endif
+                                        @endif
+
+                                        @if($qRequiresOwnVideo && $q->type !== 'description' && !$canManage)
+                                            <div x-show="!isWatched({{ $q->id }})" x-cloak
+                                                class="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs font-bold text-amber-900">
+                                                🔒 {{ __('Mira el video completo arriba para habilitar las opciones de respuesta.') }}
+                                            </div>
+                                        @endif
+
+                                        <div @if($qRequiresOwnVideo && $q->type !== 'description' && !$canManage) x-show="isWatched({{ $q->id }})" x-cloak @endif>
                                         {{-- TIPO 7: CLOZE (Respuestas Incrustadas en el propio texto) --}}
                                         @if($q->type === 'cloze')
                                             @php
@@ -1165,6 +1313,8 @@
                                                     class="w-full rounded-xl border-2 border-gray-300 p-4 text-sm focus:border-indigo-600 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></textarea>
                                             </div>
                                         @endif
+                                        </div>
+                                        </div>
                                     </div>
                                 @endforeach
                             </div>
@@ -1190,19 +1340,33 @@
                             </div>
                         </div>
                         @if(!$canManage && $hasNextPart)
-                            <button
-                                type="button"
-                                wire:click="goToNextPart"
-                                class="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-extrabold text-white shadow-md hover:bg-emerald-500 transition">
-                                ➡️ Terminar Parte y Pasar a {{ $nextPartObj['title'] ?? 'Siguiente Parte' }} →
-                            </button>
+                            <div class="flex flex-col items-end gap-1.5">
+                                <button
+                                    type="button"
+                                    wire:click="goToNextPart"
+                                    :disabled="!allWatched({{ json_encode($currentPartRequiredVideoIds) }})"
+                                    :class="!allWatched({{ json_encode($currentPartRequiredVideoIds) }}) ? 'opacity-50 cursor-not-allowed bg-gray-400' : 'bg-emerald-600 hover:bg-emerald-500'"
+                                    class="rounded-xl px-6 py-3 text-sm font-extrabold text-white shadow-md transition">
+                                    ➡️ Terminar Parte y Pasar a {{ $nextPartObj['title'] ?? 'Siguiente Parte' }} →
+                                </button>
+                                <span x-show="!allWatched({{ json_encode($currentPartRequiredVideoIds) }})" x-cloak class="text-[11px] font-bold text-amber-700">
+                                    🔒 {{ __('Debes terminar de ver el video para pasar a la siguiente parte.') }}
+                                </span>
+                            </div>
                         @else
-                            <button
-                                type="button"
-                                wire:click="openSubmitConfirmModal"
-                                class="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-extrabold text-white shadow-md hover:bg-indigo-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition">
-                                ✅ Terminar y Enviar Todo el Examen →
-                            </button>
+                            <div class="flex flex-col items-end gap-1.5">
+                                <button
+                                    type="button"
+                                    wire:click="openSubmitConfirmModal"
+                                    :disabled="!allWatched({{ json_encode($currentPartRequiredVideoIds) }})"
+                                    :class="!allWatched({{ json_encode($currentPartRequiredVideoIds) }}) ? 'opacity-50 cursor-not-allowed bg-gray-400' : 'bg-indigo-600 hover:bg-indigo-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2'"
+                                    class="rounded-xl px-6 py-3 text-sm font-extrabold text-white shadow-md transition">
+                                    ✅ Terminar y Enviar Todo el Examen →
+                                </button>
+                                <span x-show="!allWatched({{ json_encode($currentPartRequiredVideoIds) }})" x-cloak class="text-[11px] font-bold text-amber-700">
+                                    🔒 {{ __('Debes terminar de ver el video para enviar el examen.') }}
+                                </span>
+                            </div>
                         @endif
                     </div>
                 </form>
@@ -1467,4 +1631,148 @@
             </div>
         </div>
     @endif
+
+    <script>
+        window.quizVideoGate = window.quizVideoGate || function (cfg) {
+            return {
+                storageKey: cfg.storageKey,
+                watched: [],
+                playing: [],
+                ytPlayers: {},
+                html5MaxTime: {},
+                isInstructor: !!cfg.isInstructor,
+                init() {
+                    try {
+                        const raw = localStorage.getItem(this.storageKey);
+                        if (raw) this.watched = JSON.parse(raw) || [];
+                    } catch (e) {}
+                    window.addEventListener('quiz-video-watched', (ev) => {
+                        if (ev.detail && ev.detail.qid) this.markWatched(ev.detail.qid);
+                    });
+                    this.$nextTick(() => this.bindExternalPlayers());
+                },
+                isWatched(qid) {
+                    if (this.isInstructor) return true;
+                    return this.watched.includes(Number(qid));
+                },
+                isPlaying(qid) {
+                    return this.playing.includes(Number(qid));
+                },
+                allWatched(ids) {
+                    if (this.isInstructor || !Array.isArray(ids) || ids.length === 0) return true;
+                    return ids.every(id => this.isWatched(id));
+                },
+                markWatched(qid) {
+                    const id = Number(qid);
+                    this.playing = this.playing.filter(p => p !== id);
+                    if (!this.watched.includes(id)) {
+                        this.watched = [...this.watched, id];
+                        try { localStorage.setItem(this.storageKey, JSON.stringify(this.watched)); } catch (e) {}
+                    }
+                },
+                startStrictVideo(qid) {
+                    const id = Number(qid);
+                    if (this.isWatched(id)) return;
+                    if (!this.playing.includes(id)) {
+                        this.playing = [...this.playing, id];
+                    }
+                    const el = document.getElementById('video-player-' + id);
+                    if (!el) return;
+                    const provider = el.dataset.videoProvider;
+                    if (provider === 'html5') {
+                        this.html5MaxTime[id] = 0;
+                        el.play().catch(() => {});
+                    } else if (provider === 'youtube') {
+                        if (this.ytPlayers[id] && typeof this.ytPlayers[id].playVideo === 'function') {
+                            this.ytPlayers[id].playVideo();
+                        } else {
+                            try {
+                                el.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+                            } catch (e) {}
+                        }
+                    } else if (provider === 'vimeo') {
+                        try {
+                            el.contentWindow.postMessage(JSON.stringify({ method: 'play' }), '*');
+                        } catch (e) {}
+                    }
+                },
+                guardHtml5Seek(ev) {
+                    const video = ev.target;
+                    const id = Number(video.dataset.questionId || 0);
+                    if (!id || this.isInstructor) return;
+                    const prev = this.html5MaxTime[id] || 0;
+                    if (Math.abs(video.currentTime - prev) > 1.5 && ev.type === 'seeking') {
+                        video.currentTime = prev;
+                        return;
+                    }
+                    if (video.currentTime > prev && (video.currentTime - prev) <= 1.5) {
+                        this.html5MaxTime[id] = video.currentTime;
+                    } else if (video.currentTime < prev - 0.5) {
+                        video.currentTime = prev;
+                    }
+                },
+                bindExternalPlayers() {
+                    const ytFrames = this.$el.querySelectorAll('iframe[data-video-provider="youtube"]');
+                    if (ytFrames.length > 0) {
+                        const attachYt = () => {
+                            ytFrames.forEach((frame) => {
+                                if (frame.dataset.ytBound) return;
+                                frame.dataset.ytBound = '1';
+                                const qid = Number(frame.dataset.questionId);
+                                this.ytPlayers[qid] = new window.YT.Player(frame.id, {
+                                    events: {
+                                        onStateChange: (e) => {
+                                            if (e.data === 0) {
+                                                window.dispatchEvent(new CustomEvent('quiz-video-watched', { detail: { qid } }));
+                                            }
+                                        }
+                                    }
+                                });
+                            });
+                        };
+                        if (window.YT && window.YT.Player) {
+                            attachYt();
+                        } else {
+                            const prevReady = window.onYouTubeIframeAPIReady;
+                            window.onYouTubeIframeAPIReady = () => {
+                                if (typeof prevReady === 'function') prevReady();
+                                attachYt();
+                            };
+                            if (!document.getElementById('synapedu-yt-api')) {
+                                const s = document.createElement('script');
+                                s.id = 'synapedu-yt-api';
+                                s.src = 'https://www.youtube.com/iframe_api';
+                                document.head.appendChild(s);
+                            }
+                        }
+                    }
+
+                    const vimeoFrames = this.$el.querySelectorAll('iframe[data-video-provider="vimeo"]');
+                    if (vimeoFrames.length > 0 && !window.__synapeduVimeoBound) {
+                        window.__synapeduVimeoBound = true;
+                        window.addEventListener('message', (event) => {
+                            if (!String(event.origin || '').includes('vimeo.com')) return;
+                            try {
+                                const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+                                if (data && (data.event === 'finish' || data.event === 'ended')) {
+                                    document.querySelectorAll('iframe[data-video-provider="vimeo"]').forEach((f) => {
+                                        if (f.contentWindow === event.source) {
+                                            window.dispatchEvent(new CustomEvent('quiz-video-watched', { detail: { qid: f.dataset.questionId } }));
+                                        }
+                                    });
+                                }
+                            } catch (e) {}
+                        });
+                        vimeoFrames.forEach((f) => {
+                            f.addEventListener('load', () => {
+                                try {
+                                    f.contentWindow.postMessage(JSON.stringify({ method: 'addEventListener', value: 'finish' }), '*');
+                                } catch (e) {}
+                            });
+                        });
+                    }
+                }
+            };
+        };
+    </script>
 </div>

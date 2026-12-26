@@ -870,6 +870,31 @@
                             </div>
                         @endif
 
+                        {{-- VIDEO DE APOYO OPCIONAL (YOUTUBE / VIMEO / MP4) --}}
+                        <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 dark:border-indigo-800/60 dark:bg-indigo-950/20 space-y-2.5">
+                            <label class="block text-xs font-extrabold text-indigo-900 dark:text-indigo-200">
+                                🎬 {{ __('Video de Apoyo (Opcional: YouTube, Vimeo o subir MP4/WebM)') }}
+                            </label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input type="text" wire:model="questionVideoUrl" placeholder="https://www.youtube.com/watch?v=..."
+                                    class="w-full rounded-xl border-gray-300 text-xs dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <div>
+                                    <input type="file" wire:model="questionVideoUpload" accept="video/mp4,video/webm,video/ogg"
+                                        class="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                                    <div wire:loading wire:target="questionVideoUpload" class="text-[11px] font-bold text-indigo-700 mt-1">
+                                        ⏳ Subiendo video...
+                                    </div>
+                                    @error('questionVideoUpload') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                                </div>
+                            </div>
+                            <label class="inline-flex items-center gap-2 pt-1 cursor-pointer select-none">
+                                <input type="checkbox" wire:model="questionRequireVideoWatch" class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-xs font-bold text-indigo-900 dark:text-indigo-200">
+                                    🔒 {{ __('Requerir ver el video completo antes de habilitar las preguntas') }}
+                                </span>
+                            </label>
+                        </div>
+
                         {{-- RETROALIMENTACIÓN GENERAL CON SUMMERNOTE --}}
                         <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-4 dark:border-amber-800/60 dark:bg-amber-950/20">
                             <label class="block text-xs font-bold text-amber-900 dark:text-amber-300 mb-1">

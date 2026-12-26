@@ -373,6 +373,17 @@
                                             </div>
                                         </div>
                                         <div class="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                                            @if($activity->type === 'assignment' && $activity->actable_id)
+                                                <a href="{{ route('assignment.show', $activity->actable_id) }}"
+                                                    class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-blue-500 shadow-sm transition">
+                                                    📤 {{ $canEdit ? __('Gestionar Tarea') : __('Abrir / Entregar Tarea') }} →
+                                                </a>
+                                            @elseif($activity->type === 'forum' && $activity->actable_id)
+                                                <a href="{{ route('forum.show', $activity->actable_id) }}"
+                                                    class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-500 shadow-sm transition">
+                                                    💬 {{ __('Entrar al Foro') }} →
+                                                </a>
+                                            @endif
                                             @if($isEditing)
                                                 <button wire:click="deleteActivity({{ $activity->id }})" data-confirm="¿Eliminar esta actividad?" class="p-1 text-xs text-red-500 hover:text-red-700">🗑️</button>
                                             @endif

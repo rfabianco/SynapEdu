@@ -29,17 +29,17 @@ class EnforceExamLockMiddleware
                 $att->update([
                     'status'                   => 'blocked_anticheat',
                     'expelled_count'           => ((int) $att->expelled_count) + 1,
-                    'last_expelled_reason'     => 'Regresaste al Área Personal / Aula Virtual mientras el examen estaba en curso.',
+                    'last_expelled_reason'     => __('Regresaste al Área Personal / Aula Virtual mientras el examen estaba en curso.'),
                     'last_expelled_at'         => now(),
                     'pending_expulsion_notice' => true,
                 ]);
             }
 
             if ($activeAttempts->isNotEmpty()) {
-                $quizTitle = $activeAttempts->first()->quiz?->activity?->title ?? 'el examen';
+                $quizTitle = $activeAttempts->first()->quiz?->activity?->title ?? __('el examen');
                 session()->flash(
                     'error',
-                    "🚫 Examen bloqueado: Regresaste al Área Personal / Aula Virtual mientras presentabas «{$quizTitle}». Ya no puedes ingresar nuevamente; debes solicitar permiso al Administrador o Docente."
+                    __('🚫 Examen bloqueado: Regresaste al Área Personal / Aula Virtual mientras presentabas «:quiz». Ya no puedes ingresar nuevamente; debes solicitar permiso al Administrador o Docente.', ['quiz' => $quizTitle])
                 );
             }
         }

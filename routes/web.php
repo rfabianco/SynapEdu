@@ -75,6 +75,14 @@ Route::middleware(['auth', 'institution.active'])->group(function () {
     Route::get('quizzes/{id}', function ($id) {
         return view('quizzes.show', ['quizId' => $id]);
     })->name('quiz.show');
+
+    Route::get('assignments/{id}', function ($id) {
+        return view('assignments.show', ['assignmentId' => $id]);
+    })->name('assignment.show');
+
+    Route::get('forums/{id}', function ($id) {
+        return view('forums.show', ['forumId' => $id]);
+    })->name('forum.show');
 });
 
 require __DIR__.'/auth.php';

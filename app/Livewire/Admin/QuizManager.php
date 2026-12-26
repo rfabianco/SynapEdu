@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\WithFileUploads;
 use Livewire\Attributes\Locked;
 use App\Models\Quiz;
 use App\Models\Course;
@@ -15,7 +16,7 @@ use App\Models\GradeItem;
 
 class QuizManager extends Component
 {
-    use WithPagination;
+    use WithPagination, WithFileUploads;
     // ── Paso 1: Navegación ──────────────────────────────────────────
     public string $step = 'list'; // list | create | questions
     #[Locked]
@@ -51,6 +52,9 @@ class QuizManager extends Component
     public int    $selectedPartNumber = 1;
     public string $questionText       = '';
     public string $generalFeedback    = '';
+    public string $questionVideoUrl   = '';
+    public $questionVideoUpload       = null;
+    public bool   $questionRequireVideoWatch = true;
     public string $questionType       = 'multiple_choice';
     public string $questionPoints     = '2';
 
@@ -643,6 +647,15 @@ class QuizManager extends Component
 
         $plainTitle = trim(strip_tags($finalQuestionText)) ?: 'Pregunta ' . strtoupper($this->questionType);
 
+        $videoUrl = trim($this->questionVideoUrl) ?: null;
+        if ($this->questionVideoUpload) {
+            $this->validate(['questionVideoUpload' => 'file|mimes:mp4,webm,ogg|max:51200']);
+            $instId = $quiz->activity?->section?->course?->institution_id ?? auth()->user()?->institution_id;
+            $folder = \App\Support\InstitutionStorageManager::baseFolder(null, $instId) . '/videos';
+            $stored = $this->questionVideoUpload->store($folder, 'public');
+            $videoUrl = '/storage/' . $stored;
+        }
+
         $question = Question::create([
             'category_id'      => $category->id,
             'name'             => mb_substr($plainTitle, 0, 60),
@@ -650,6 +663,8 @@ class QuizManager extends Component
             'type'             => $this->questionType,
             'default_mark'     => $points,
             'general_feedback' => $this->generalFeedback ?: null,
+            'video_url'        => $videoUrl,
+            'require_video_watch' => $videoUrl ? (bool) $this->questionRequireVideoWatch : false,
             'options'          => $payloadOptions,
         ]);
 
@@ -736,6 +751,9 @@ class QuizManager extends Component
     {
         $this->questionText           = '';
         $this->generalFeedback        = '';
+        $this->questionVideoUrl       = '';
+        $this->questionVideoUpload    = null;
+        $this->questionRequireVideoWatch = true;
         $this->questionPoints         = $this->questionType === 'description' ? '0' : '2';
         $this->multipleAnswersAllowed = false;
         $this->options = [
