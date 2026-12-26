@@ -662,5 +662,22 @@
     "Izquierda": "Links",
     "Menú Arriba": "Menü oben",
     "Menú Izquierda": "Linkes Seitenmenü",
-    "Mostrar / Ocultar Menú": "Menü ein-/ausblenden"
+    "Mostrar / Ocultar Menú": "Menü ein-/ausblenden",
+    "Editar Curso": "Kurs bearbeiten",
+    "Guardar Cambios del Curso": "Kursänderungen speichern",
+    "Imagen actual del curso (sube otra para reemplazarla)": "Aktuelles Kursbild (laden Sie ein neues hoch, um es zu ersetzen)",
+    "Visible para Estudiantes": "Für Schüler sichtbar",
+    "Oculto para Estudiantes": "Für Schüler ausgeblendet",
+    "Clic para ocultar el curso a los estudiantes": "Klicken, um Kurs auszublenden",
+    "Clic para hacer visible el curso a los estudiantes": "Klicken, um Kurs sichtbar zu machen",
+    "Ir a pregunta:": "Zur Frage:",
+    "Restablecer Clave": "Passwort zurücksetzen",
+    "Restablecer Contraseña": "Passwort zurücksetzen",
+    "Ideal para estudiantes que no tienen correo electrónico. Asigna o genera una nueva contraseña para entregársela directamente.": "Ideal für Schüler ohne E-Mail. Vergeben oder generieren Sie ein neues Passwort.",
+    "Nueva Contraseña *": "Neues Passwort *",
+    "Generar Aleatoria": "Zufällig generieren",
+    "Guardar Nueva Contraseña": "Neues Passwort speichern",
+    "Editar Examen": "Prüfung bearbeiten",
+    "Editar Examen: Nombre, Instrucciones, Partes y Horarios": "Prüfung bearbeiten: Name, Anweisungen, Teile & Zeitplan",
+    "Guardar Cambios del Examen": "Prüfungsänderungen speichern"
 }

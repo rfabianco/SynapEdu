@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\WithFileUploads;
+use Livewire\Attributes\Locked;
 use App\Models\User;
 use App\Models\Course;
 use App\Models\CourseActivity;
@@ -59,6 +60,15 @@ class UserManager extends Component
     public ?int $bulkInstitutionId = null;
     public ?int $bulkCourseId = null;
     public array $importedStudents = [];
+
+    // Modal para Restablecer Contraseña de un Estudiante/Usuario (para alumnos sin correo)
+    public bool $showResetPasswordModal = false;
+    #[Locked]
+    public ?int $resetPasswordUserId = null;
+    public string $resetPasswordUserName = '';
+    public string $resetPasswordUsername = '';
+    public string $newAdminPassword = '';
+    public ?string $lastResetPasswordNotice = null;
 
     protected function ensureStaff(): void
     {
@@ -628,6 +638,51 @@ class UserManager extends Component
         $user->delete();
         $this->loadData();
         session()->flash('success', "Usuario eliminado correctamente.");
+    }
+
+    public function openResetPasswordModal(int $userId)
+    {
+        $this->ensureStaff();
+        $currentUser = auth()->user();
+        $user = User::when(!$currentUser->isSoftwareOwner(), fn($q) => $q->where('institution_id', $currentUser->institution_id))
+            ->whereDoesntHave('roles', fn($q) => $q->where('name', 'super_admin'))
+            ->findOrFail($userId);
+
+        $this->resetPasswordUserId = $user->id;
+        $this->resetPasswordUserName = $user->name;
+        $this->resetPasswordUsername = $user->username ?? $user->email ?? '';
+        $this->newAdminPassword = $this->generateRandomStudentPassword();
+        $this->resetErrorBag();
+        $this->showResetPasswordModal = true;
+    }
+
+    public function generateNewAdminPassword()
+    {
+        $this->ensureStaff();
+        $this->newAdminPassword = $this->generateRandomStudentPassword();
+    }
+
+    public function confirmResetPassword()
+    {
+        $this->ensureStaff();
+        $this->validate([
+            'newAdminPassword' => 'required|string|min:4|max:64',
+        ]);
+
+        $currentUser = auth()->user();
+        $user = User::when(!$currentUser->isSoftwareOwner(), fn($q) => $q->where('institution_id', $currentUser->institution_id))
+            ->whereDoesntHave('roles', fn($q) => $q->where('name', 'super_admin'))
+            ->findOrFail($this->resetPasswordUserId);
+
+        $plain = trim($this->newAdminPassword);
+        $user->update([
+            'password'       => Hash::make($plain),
+            'plain_password' => $plain,
+        ]);
+
+        $this->showResetPasswordModal = false;
+        $this->lastResetPasswordNotice = "🔑 Contraseña restablecida para {$user->name} (Usuario: {$user->username}) → Nueva contraseña: {$plain}";
+        session()->flash('success', "✅ Contraseña restablecida correctamente para {$user->name}.");
     }
 
     public function render()

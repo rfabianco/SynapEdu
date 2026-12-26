@@ -1,4 +1,80 @@
 <div class="space-y-6">
+    @php
+        $courseInst = $course->institution ?? auth()->user()?->institution;
+    @endphp
+    @if($courseInst)
+        @php
+            $cRawBg     = $courseInst->banner_bg_color ?: '#312e81';
+            $cRawAccent = $courseInst->banner_accent_color ?: '#7c3aed';
+            $cRawText   = $courseInst->banner_text_color ?: '#ffffff';
+            $cBgColor     = preg_match('/^#[0-9A-Fa-f]{6}$/', $cRawBg) ? $cRawBg : '#312e81';
+            $cAccentColor = preg_match('/^#[0-9A-Fa-f]{6}$/', $cRawAccent) ? $cRawAccent : '#7c3aed';
+            $cTextColor   = preg_match('/^#[0-9A-Fa-f]{6}$/', $cRawText) ? $cRawText : '#ffffff';
+            $cStyle       = $courseInst->banner_style ?: 'gradient_custom';
+            $cBannerCss = match($cStyle) {
+                'solid_custom'    => "background-color: {$cBgColor}; color: {$cTextColor}; border: 3px solid {$cAccentColor};",
+                'glass_modern'    => "background: linear-gradient(135deg, {$cBgColor}ee 0%, {$cAccentColor}cc 100%); color: {$cTextColor}; border: 2px solid rgba(255,255,255,0.35);",
+                'minimal_outline' => "background-color: {$cBgColor}; color: {$cTextColor}; border-left: 10px solid {$cAccentColor};",
+                'dark_executive'  => "background: linear-gradient(135deg, #0f172a 0%, {$cBgColor} 60%, {$cAccentColor} 100%); color: {$cTextColor};",
+                default           => "background: linear-gradient(135deg, {$cBgColor} 0%, {$cAccentColor} 100%); color: {$cTextColor};",
+            };
+            $cGallery = [];
+            if ($courseInst->banner_media_type !== 'none') {
+                if (!empty($courseInst->banner_items) && is_array($courseInst->banner_items)) {
+                    $cGallery = $courseInst->banner_items;
+                } elseif (!empty($courseInst->banner_media_path)) {
+                    $cGallery = [['type' => $courseInst->banner_media_type ?: 'image', 'url' => $courseInst->banner_media_path]];
+                }
+            }
+            $cWidth = preg_match('/^(auto|\d{1,4}(px|%|vw))$/i', trim((string) ($courseInst->banner_media_width ?: '100%'))) ? trim((string) ($courseInst->banner_media_width ?: '100%')) : '100%';
+            $cHeight = preg_match('/^(auto|\d{1,4}(px|%|vh))$/i', trim((string) ($courseInst->banner_media_height ?: '220px'))) ? trim((string) ($courseInst->banner_media_height ?: '220px')) : '220px';
+            $cAutoH = (strtolower($cHeight) === 'auto');
+        @endphp
+        <!-- Banner Institucional en el Curso -->
+        <div class="relative overflow-hidden rounded-2xl shadow-lg p-5 sm:p-6 space-y-4" style="{{ $cBannerCss }}">
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    @if($courseInst->show_logo_in_banner && $courseInst->logo_path)
+                        <div class="bg-white keep-light p-2 rounded-2xl shadow shrink-0">
+                            <img src="{{ $courseInst->logo_path }}" alt="Logo {{ $courseInst->name }}"
+                                class="h-12 sm:h-14 w-auto max-w-[160px] object-contain rounded-xl" decoding="sync">
+                        </div>
+                    @endif
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-0.5 text-xs font-bold backdrop-blur-md">
+                            🏫 {{ $courseInst->name }} ({{ $courseInst->code }})
+                        </span>
+                        @if(filled($courseInst->banner_title))
+                            <h2 class="mt-1.5 text-xl sm:text-2xl font-extrabold tracking-tight" style="color: {{ $cTextColor }};">
+                                {{ $courseInst->banner_title }}
+                            </h2>
+                        @endif
+                        @if(filled($courseInst->banner_subtitle))
+                            <p class="mt-1 text-xs sm:text-sm opacity-90 max-w-3xl" style="color: {{ $cTextColor }};">
+                                {{ $courseInst->banner_subtitle }}
+                            </p>
+                        @endif
+                    </div>
+                </div>
+            </div>
+            @if(count($cGallery) > 0)
+                @php $cFirst = $cGallery[0]; @endphp
+                <div class="relative z-10 flex justify-center">
+                    <div class="rounded-2xl overflow-hidden shadow-xl bg-black/20 flex items-center justify-center"
+                         style="width: fit-content; max-width: min(100%, {{ $cWidth }}); height: auto; border: 2px solid rgba(255,255,255,0.25);">
+                        @if(($cFirst['type'] ?? 'image') === 'video')
+                            <video src="{{ $cFirst['url'] ?? '' }}" controls autoplay muted loop playsinline
+                                class="max-w-full object-contain block" style="{{ $cAutoH ? '' : 'max-height:' . $cHeight . ';' }}"></video>
+                        @else
+                            <img src="{{ $cFirst['url'] ?? '' }}" alt="Banner {{ $courseInst->name }}" decoding="sync"
+                                class="w-auto h-auto max-w-full object-contain block" style="{{ $cAutoH ? '' : 'max-height:' . $cHeight . ';' }}">
+                        @endif
+                    </div>
+                </div>
+            @endif
+        </div>
+    @endif
+
     <!-- Banner de Cabecera del Curso -->
     <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -30,12 +106,22 @@
             <!-- Botones de Acción y Modo Edición Moodle -->
             <div class="flex flex-col items-start md:items-end gap-3">
                 @if($canEdit)
-                    <button 
-                        wire:click="toggleEditing" 
-                        class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition
-                        {{ $isEditing ? 'bg-amber-500 text-white hover:bg-amber-600' : 'bg-gray-900 text-white hover:bg-gray-800 dark:bg-gray-100 dark:text-gray-900' }}">
-                        <span>{{ $isEditing ? '🔒 Desactivar Edición' : '✏️ Activar Edición' }}</span>
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            wire:click="toggleCourseVisibility"
+                            class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm border transition
+                            {{ $course->is_published
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100' }}">
+                            <span>{{ $course->is_published ? '👁️ Visible para Estudiantes' : '🙈 Oculto para Estudiantes' }}</span>
+                        </button>
+                        <button 
+                            wire:click="toggleEditing" 
+                            class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition
+                            {{ $isEditing ? 'bg-amber-500 text-white hover:bg-amber-600' : 'bg-gray-900 text-white hover:bg-gray-800 dark:bg-gray-100 dark:text-gray-900' }}">
+                            <span>{{ $isEditing ? '🔒 Desactivar Edición' : '✏️ Activar Edición' }}</span>
+                        </button>
+                    </div>
                 @endif
 
                 <!-- Barra de Progreso del Alumno -->
@@ -125,121 +211,186 @@
                         @endif
                     </div>
 
-                    <div class="divide-y divide-gray-100 p-2 dark:divide-gray-700/60">
-                        @forelse($section->activities as $activity)
-                            @php
-                                $isDone = !empty($completions[$activity->id]);
-                            @endphp
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl hover:bg-gray-50/80 dark:hover:bg-gray-700/40 transition">
-                                <div class="flex items-start gap-3.5 min-w-0 flex-1">
-                                    <!-- Icono -->
-                                    <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl 
-                                        @if($activity->type === 'quiz') bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300
-                                        @elseif($activity->type === 'assignment') bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300
-                                        @elseif($activity->type === 'forum') bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300
-                                        @else bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300
-                                        @endif">
-                                        @if($activity->type === 'quiz') 📝
-                                        @elseif($activity->type === 'assignment') 📤
-                                        @elseif($activity->type === 'forum') 💬
-                                        @else 📄
-                                        @endif
-                                    </div>
+                    <div class="p-4 space-y-5">
+                        @php
+                            $quizActivities = $section->activities->filter(fn($a) => $a->type === 'quiz');
+                            $otherActivities = $section->activities->filter(fn($a) => $a->type !== 'quiz');
+                        @endphp
 
-                                    <div class="min-w-0 flex-1">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            @if($activity->type === 'quiz' && $activity->actable_id)
-                                                <a href="{{ route('quiz.show', $activity->actable_id) }}" class="text-sm font-bold text-gray-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400">
-                                                    {{ $activity->title }}
-                                                </a>
-                                            @else
-                                                <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $activity->title }}</span>
-                                            @endif
-                                            <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-                                                {{ $activity->type }}
-                                            </span>
+                        @if($quizActivities->isNotEmpty())
+                            <!-- EXÁMENES EN FORMATO TARJETA (Como las Tarjetas de Curso) -->
+                            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                                @foreach($quizActivities as $activity)
+                                    @php
+                                        $isDone = !empty($completions[$activity->id]);
+                                        $quizModel = $activity->actable;
+                                        $quizPaidBlocked = !$canEdit && $quizModel && !$quizModel->hasStudentPaid(auth()->id());
+                                        $quizAttemptBlocked = $activity->actable_id && !$canEdit && \App\Models\QuizAttempt::where('quiz_id', $activity->actable_id)
+                                            ->where('user_id', auth()->id())
+                                            ->where('status', 'blocked_anticheat')
+                                            ->exists();
+                                    @endphp
+                                    <div class="group flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                                        <div>
+                                            <!-- Cabecera Visual de la Tarjeta del Examen -->
+                                            <div class="relative h-32 w-full bg-gradient-to-br from-[#0b2545] via-[#123c73] to-[#0284c7] p-4 flex flex-col justify-between text-white overflow-hidden">
+                                                <div class="pointer-events-none absolute -right-6 -bottom-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+                                                <div class="flex items-center justify-between gap-2 relative z-10">
+                                                    <span class="rounded-full bg-white/20 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider">
+                                                        📝 {{ __('Cuestionario') }}
+                                                    </span>
+                                                    <div class="flex items-center gap-1.5">
+                                                        @if($isEditing)
+                                                            <button wire:click="deleteActivity({{ $activity->id }})"
+                                                                data-confirm="¿Eliminar esta actividad?"
+                                                                class="h-7 w-7 rounded-lg bg-rose-500/90 hover:bg-rose-600 text-white text-xs flex items-center justify-center shadow"
+                                                                title="Eliminar">
+                                                                🗑️
+                                                            </button>
+                                                        @endif
+                                                        <button wire:click="toggleActivityCompletion({{ $activity->id }})"
+                                                            title="Marcar como realizada"
+                                                            class="flex h-7 w-7 items-center justify-center rounded-lg border transition shadow-sm
+                                                            {{ $isDone ? 'border-emerald-400 bg-emerald-500 text-white' : 'border-white/40 bg-white/15 text-transparent hover:bg-white/25' }}">
+                                                            ✓
+                                                        </button>
+                                                    </div>
+                                                </div>
 
-                                            @if($activity->type === 'quiz' && $activity->actable && $activity->actable->is_paid && $activity->actable->price > 0)
-                                                <span class="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
-                                                    💲 Examen de Pago: ${{ number_format($activity->actable->price, 0, ',', '.') }}
-                                                </span>
-                                                @if(!$canEdit)
-                                                    @if($activity->actable->hasStudentPaid(auth()->id()))
-                                                        <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                                                            ✅ Pago Habilitado
-                                                        </span>
+                                                <div class="relative z-10 flex items-center justify-between gap-2">
+                                                    <span class="text-xs font-bold text-sky-100">
+                                                        ⏱️ {{ $quizModel?->time_limit_minutes ?? 30 }} min
+                                                    </span>
+                                                    <span class="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0b2545]">
+                                                        {{ $activity->max_score }} pts
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Cuerpo de la Tarjeta -->
+                                            <div class="p-4 space-y-2.5">
+                                                <h4 class="text-base font-extrabold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                                                    @if($activity->actable_id)
+                                                        <a href="{{ route('quiz.show', $activity->actable_id) }}">
+                                                            {{ $activity->title }}
+                                                        </a>
                                                     @else
-                                                        <span class="rounded-full bg-red-100 px-2.5 py-0.5 text-[10px] font-extrabold text-red-800">
-                                                            🔒 Requiere Pago Previo
+                                                        {{ $activity->title }}
+                                                    @endif
+                                                </h4>
+
+                                                @if($activity->description)
+                                                    <div class="text-xs text-gray-600 dark:text-gray-300 rich-content line-clamp-2 overflow-hidden">
+                                                        {!! $activity->description !!}
+                                                    </div>
+                                                @endif
+
+                                                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                                    @if($quizModel && $quizModel->is_paid && $quizModel->price > 0)
+                                                        <span class="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                                                            💲 Examen de Pago: ${{ number_format($quizModel->price, 0, ',', '.') }}
+                                                        </span>
+                                                        @if(!$canEdit)
+                                                            @if($quizModel->hasStudentPaid(auth()->id()))
+                                                                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                                                                    ✅ Pago Habilitado
+                                                                </span>
+                                                            @else
+                                                                <span class="rounded-full bg-red-100 px-2.5 py-0.5 text-[10px] font-extrabold text-red-800">
+                                                                    🔒 Requiere Pago Previo
+                                                                </span>
+                                                            @endif
+                                                        @endif
+                                                    @endif
+                                                    @if($activity->due_date)
+                                                        <span class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
+                                                            ⏰ Vence: {{ $activity->due_date->format('d/m/Y H:i') }}
                                                         </span>
                                                     @endif
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Pie de Tarjeta con Botón de Acción -->
+                                        <div class="border-t border-gray-100 bg-gray-50/70 p-3.5 dark:border-gray-700/60 dark:bg-gray-800/60">
+                                            @if($activity->actable_id)
+                                                @if($quizAttemptBlocked)
+                                                    <a href="{{ route('quiz.show', $activity->actable_id) }}" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700 shadow-sm transition">
+                                                        🚫 Examen Bloqueado
+                                                    </a>
+                                                @elseif($quizPaidBlocked)
+                                                    <a href="{{ route('quiz.show', $activity->actable_id) }}" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-amber-500 shadow-sm transition">
+                                                        🔒 Habilitar / Pagar Examen →
+                                                    </a>
+                                                @else
+                                                    <a href="{{ route('quiz.show', $activity->actable_id) }}" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-indigo-500 shadow-sm transition">
+                                                        📝 Iniciar Examen →
+                                                    </a>
                                                 @endif
                                             @endif
                                         </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
 
-                                        @if($activity->description)
-                                            <div class="mt-2 text-xs text-gray-600 dark:text-gray-300 rich-content overflow-hidden max-w-2xl">
-                                                {!! $activity->description !!}
+                        @if($otherActivities->isNotEmpty())
+                            <div class="divide-y divide-gray-100 dark:divide-gray-700/60">
+                                @foreach($otherActivities as $activity)
+                                    @php
+                                        $isDone = !empty($completions[$activity->id]);
+                                    @endphp
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl hover:bg-gray-50/80 dark:hover:bg-gray-700/40 transition">
+                                        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                                            <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl 
+                                                @if($activity->type === 'assignment') bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300
+                                                @elseif($activity->type === 'forum') bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300
+                                                @else bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300
+                                                @endif">
+                                                @if($activity->type === 'assignment') 📤
+                                                @elseif($activity->type === 'forum') 💬
+                                                @else 📄
+                                                @endif
                                             </div>
-                                        @endif
-
-                                        <div class="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-gray-400">
-                                            @if($activity->due_date)
-                                                <span class="text-amber-600 dark:text-amber-400 font-medium">⏰ Vence: {{ $activity->due_date->format('d/m/Y H:i') }}</span>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $activity->title }}</span>
+                                                    <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                                                        {{ $activity->type }}
+                                                    </span>
+                                                </div>
+                                                @if($activity->description)
+                                                    <div class="mt-2 text-xs text-gray-600 dark:text-gray-300 rich-content overflow-hidden max-w-2xl">
+                                                        {!! $activity->description !!}
+                                                    </div>
+                                                @endif
+                                                <div class="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-gray-400">
+                                                    @if($activity->due_date)
+                                                        <span class="text-amber-600 dark:text-amber-400 font-medium">⏰ Vence: {{ $activity->due_date->format('d/m/Y H:i') }}</span>
+                                                    @endif
+                                                    <span>Puntaje: {{ $activity->max_score }} pts</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                                            @if($isEditing)
+                                                <button wire:click="deleteActivity({{ $activity->id }})" data-confirm="¿Eliminar esta actividad?" class="p-1 text-xs text-red-500 hover:text-red-700">🗑️</button>
                                             @endif
-                                            <span>Puntaje: {{ $activity->max_score }} pts</span>
+                                            <button wire:click="toggleActivityCompletion({{ $activity->id }})" title="Marcar como realizada"
+                                                class="flex h-7 w-7 items-center justify-center rounded-lg border transition {{ $isDone ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-gray-300 text-transparent hover:border-gray-400 dark:border-gray-600' }}">
+                                                ✓
+                                            </button>
                                         </div>
                                     </div>
-                                </div>
-
-                                <div class="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                                    @if($activity->type === 'quiz' && $activity->actable_id)
-                                        @php
-                                            $quizPaidBlocked = !$canEdit && $activity->actable && !$activity->actable->hasStudentPaid(auth()->id());
-                                            $quizAttemptBlocked = !$canEdit && \App\Models\QuizAttempt::where('quiz_id', $activity->actable_id)
-                                                ->where('user_id', auth()->id())
-                                                ->where('status', 'blocked_anticheat')
-                                                ->exists();
-                                        @endphp
-                                        @if($quizAttemptBlocked)
-                                            <a href="{{ route('quiz.show', $activity->actable_id) }}" class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-700 shadow-sm transition">
-                                                🚫 Examen Bloqueado
-                                            </a>
-                                        @elseif($quizPaidBlocked)
-                                            <a href="{{ route('quiz.show', $activity->actable_id) }}" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-amber-500 shadow-sm transition">
-                                                🔒 Habilitar / Pagar Examen →
-                                            </a>
-                                        @else
-                                            <a href="{{ route('quiz.show', $activity->actable_id) }}" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-500 shadow-sm transition">
-                                                📝 Iniciar Examen →
-                                            </a>
-                                        @endif
-                                    @endif
-
-                                    @if($isEditing)
-                                        <button 
-                                            wire:click="deleteActivity({{ $activity->id }})" 
-                                            data-confirm="¿Eliminar esta actividad?"
-                                            class="p-1 text-xs text-red-500 hover:text-red-700">
-                                            🗑️
-                                        </button>
-                                    @endif
-
-                                    <!-- Casilla de Finalización Moodle -->
-                                    <button 
-                                        wire:click="toggleActivityCompletion({{ $activity->id }})"
-                                        title="Marcar como realizada"
-                                        class="flex h-7 w-7 items-center justify-center rounded-lg border transition 
-                                        {{ $isDone ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-gray-300 text-transparent hover:border-gray-400 dark:border-gray-600' }}">
-                                        ✓
-                                    </button>
-                                </div>
+                                @endforeach
                             </div>
-                        @empty
+                        @endif
+
+                        @if($section->activities->isEmpty())
                             <div class="p-6 text-center text-xs text-gray-400">
                                 No hay actividades en esta sección aún.
                             </div>
-                        @endforelse
+                        @endif
 
                         <!-- Botón Añadir Actividad al estilo Moodle en Modo Edición -->
                         @if($isEditing)

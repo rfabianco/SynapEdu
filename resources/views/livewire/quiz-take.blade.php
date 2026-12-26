@@ -966,9 +966,37 @@
                                     </div>
                                 </div>
 
+                                {{-- Menú Rápido de Navegación por Preguntas (Ir a: 1, 2, 3, 4, 5...) --}}
+                                @php
+                                    $navGradableQuestions = $partQuestions->filter(fn($pq) => $pq->type !== 'description')->values();
+                                @endphp
+                                @if($navGradableQuestions->count() > 1)
+                                    <div class="sticky top-24 z-20 rounded-xl border border-indigo-200 bg-white/95 dark:bg-gray-800/95 dark:border-indigo-800 px-4 py-2.5 shadow-sm backdrop-blur-md flex flex-wrap items-center gap-2">
+                                        <span class="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 mr-1">
+                                            🧭 {{ __('Ir a pregunta:') }}
+                                        </span>
+                                        @foreach($navGradableQuestions as $navIdx => $navQ)
+                                            @php
+                                                $navAns = $userAnswers[$navQ->id] ?? null;
+                                                $isAnswered = is_array($navAns)
+                                                    ? !empty(array_filter($navAns, fn($v) => trim((string) $v) !== ''))
+                                                    : ($navAns !== null && trim((string) $navAns) !== '');
+                                            @endphp
+                                            <button type="button"
+                                                @click="document.getElementById('question-card-{{ $navQ->id }}')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                                                class="h-8 min-w-[2rem] px-2.5 rounded-lg text-xs font-extrabold border transition
+                                                {{ $isAnswered
+                                                    ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                                                    : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-600 hover:text-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600' }}">
+                                                {{ $globalQuestionIndex + $navIdx }}
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                @endif
+
                                 {{-- Renderizado Polimórfico de cada uno de los 10 Tipos de Preguntas Moodle 1.9 --}}
                                 @foreach($partQuestions as $q)
-                                    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                                    <div id="question-card-{{ $q->id }}" class="scroll-mt-36 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                                         <div class="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-700">
                                             <div class="flex items-center gap-2">
                                                 @if($q->type !== 'description')

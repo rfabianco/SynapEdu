@@ -664,5 +664,22 @@
     "Izquierda": "Esquerda",
     "Menú Arriba": "Menu Superior",
     "Menú Izquierda": "Menu Lateral Esquerdo",
-    "Mostrar / Ocultar Menú": "Mostrar / Ocultar Menu"
+    "Mostrar / Ocultar Menú": "Mostrar / Ocultar Menu",
+    "Editar Curso": "Editar Curso",
+    "Guardar Cambios del Curso": "Salvar Alterações do Curso",
+    "Imagen actual del curso (sube otra para reemplazarla)": "Imagem atual do curso (envie outra para substituir)",
+    "Visible para Estudiantes": "Visível para Alunos",
+    "Oculto para Estudiantes": "Oculto para Alunos",
+    "Clic para ocultar el curso a los estudiantes": "Clique para ocultar o curso dos alunos",
+    "Clic para hacer visible el curso a los estudiantes": "Clique para tornar o curso visível",
+    "Ir a pregunta:": "Ir para a pergunta:",
+    "Restablecer Clave": "Redefinir Senha",
+    "Restablecer Contraseña": "Redefinir Senha",
+    "Ideal para estudiantes que no tienen correo electrónico. Asigna o genera una nueva contraseña para entregársela directamente.": "Ideal para alunos sem e-mail. Atribua ou gere uma nova senha para entregar diretamente.",
+    "Nueva Contraseña *": "Nova Senha *",
+    "Generar Aleatoria": "Gerar Aleatória",
+    "Guardar Nueva Contraseña": "Salvar Nova Senha",
+    "Editar Examen": "Editar Prova",
+    "Editar Examen: Nombre, Instrucciones, Partes y Horarios": "Editar Prova: Nome, Instruções, Partes e Horários",
+    "Guardar Cambios del Examen": "Salvar Alterações da Prova"
 }

@@ -829,5 +829,22 @@
     "Izquierda": "Left",
     "Menú Arriba": "Top Menu",
     "Menú Izquierda": "Left Sidebar Menu",
-    "Mostrar / Ocultar Menú": "Toggle Menu"
+    "Mostrar / Ocultar Menú": "Toggle Menu",
+    "Editar Curso": "Edit Course",
+    "Guardar Cambios del Curso": "Save Course Changes",
+    "Imagen actual del curso (sube otra para reemplazarla)": "Current course image (upload another to replace it)",
+    "Visible para Estudiantes": "Visible to Students",
+    "Oculto para Estudiantes": "Hidden from Students",
+    "Clic para ocultar el curso a los estudiantes": "Click to hide course from students",
+    "Clic para hacer visible el curso a los estudiantes": "Click to make course visible to students",
+    "Ir a pregunta:": "Go to question:",
+    "Restablecer Clave": "Reset Password",
+    "Restablecer Contraseña": "Reset Password",
+    "Ideal para estudiantes que no tienen correo electrónico. Asigna o genera una nueva contraseña para entregársela directamente.": "Ideal for students without an email address. Assign or generate a new password to hand it directly to them.",
+    "Nueva Contraseña *": "New Password *",
+    "Generar Aleatoria": "Generate Random",
+    "Guardar Nueva Contraseña": "Save New Password",
+    "Editar Examen": "Edit Exam",
+    "Editar Examen: Nombre, Instrucciones, Partes y Horarios": "Edit Exam: Name, Instructions, Parts, and Schedule",
+    "Guardar Cambios del Examen": "Save Exam Changes"
 }

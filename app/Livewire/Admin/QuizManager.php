@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\Attributes\Locked;
 use App\Models\Quiz;
 use App\Models\Course;
 use App\Models\CourseSection;
@@ -17,6 +18,8 @@ class QuizManager extends Component
     use WithPagination;
     // ── Paso 1: Navegación ──────────────────────────────────────────
     public string $step = 'list'; // list | create | questions
+    #[Locked]
+    public ?int   $editingActivityId = null;
     public ?int   $selectedCourseId = null;
     public ?int   $selectedSectionId = null;
 
@@ -43,6 +46,7 @@ class QuizManager extends Component
     ];
 
     // ── Paso 3: Banco de Preguntas (10 Tipos Moodle 1.9) ────────────
+    #[Locked]
     public ?int   $currentQuizId      = null;
     public int    $selectedPartNumber = 1;
     public string $questionText       = '';
@@ -176,6 +180,7 @@ class QuizManager extends Component
 
     public function goCreate()
     {
+        $this->editingActivityId = null;
         $this->step = 'create';
         $this->quizTitle = '';
         $this->quizDescription = '';
@@ -202,6 +207,43 @@ class QuizManager extends Component
             $course = Course::with('sections')->find($this->selectedCourseId);
             $this->selectedSectionId = $course?->sections?->first()?->id;
         }
+        $this->dispatch('summernote-set', model: 'quizDescription', content: '');
+    }
+
+    public function goEdit(int $activityId)
+    {
+        $activity = $this->findScopedActivity($activityId);
+        $quiz = $this->findScopedQuiz((int) $activity->actable_id);
+
+        $this->editingActivityId  = $activity->id;
+        $this->currentQuizId      = $quiz->id;
+        $this->quizTitle          = $activity->title;
+        $this->quizDescription    = $activity->description ?? '';
+        $this->selectedCourseId   = $activity->section?->course_id;
+        $this->selectedSectionId  = $activity->course_section_id;
+        $this->timeLimit          = (string) ($quiz->time_limit_minutes ?: 45);
+        $this->attemptsAllowed    = (string) ($quiz->attempts_allowed ?: 1);
+        $this->maxGrade           = (string) ($quiz->max_grade ?: 20);
+        $this->passingScore       = (string) ($quiz->passing_score ?? 60);
+        $this->isPaid             = (bool) $quiz->is_paid;
+        $this->price              = (string) (($quiz->price ?? 0) > 0 ? $quiz->price : '35000');
+        $this->showScoreToStudent = (bool) $quiz->show_score_to_student;
+        $this->enableAntiCheat    = (bool) ($quiz->enable_anti_cheat ?? true);
+        $this->shuffleQuestions   = (bool) ($quiz->shuffle_questions ?? true);
+        $this->shuffleAnswers     = (bool) ($quiz->shuffle_answers ?? true);
+        $this->timeOpen           = $quiz->time_open ? $quiz->time_open->format('Y-m-d\TH:i') : '';
+        $this->timeClose          = $quiz->time_close ? $quiz->time_close->format('Y-m-d\TH:i') : '';
+
+        if (!empty($quiz->parts_config) && is_array($quiz->parts_config)) {
+            $this->partsConfig = $quiz->parts_config;
+        } else {
+            $this->partsConfig = [
+                ['number' => 1, 'title' => 'Parte 1', 'description' => 'Conceptos Fundamentales', 'target_questions' => 5],
+            ];
+        }
+
+        $this->step = 'create';
+        $this->dispatch('summernote-set', model: 'quizDescription', content: $this->quizDescription);
     }
 
     public function saveQuiz()
@@ -232,6 +274,46 @@ class QuizManager extends Component
                 'description' => trim($part['description'] ?? ''),
                 'target_questions' => max(1, (int) ($part['target_questions'] ?? 1)),
             ];
+        }
+
+        if ($this->editingActivityId) {
+            $activity = $this->findScopedActivity($this->editingActivityId);
+            $quiz = $this->findScopedQuiz((int) $activity->actable_id);
+
+            $quiz->update([
+                'time_limit_minutes'    => (int) $this->timeLimit,
+                'attempts_allowed'      => (int) $this->attemptsAllowed,
+                'max_grade'             => (float) $this->maxGrade,
+                'is_paid'               => $this->isPaid,
+                'price'                 => $this->isPaid ? (float) $this->price : 0.00,
+                'show_score_to_student' => $this->showScoreToStudent,
+                'enable_anti_cheat'     => $this->enableAntiCheat,
+                'passing_score'         => (float) $this->passingScore,
+                'shuffle_questions'     => $this->shuffleQuestions,
+                'shuffle_answers'       => $this->shuffleAnswers,
+                'time_open'             => $this->timeOpen  ?: null,
+                'time_close'            => $this->timeClose ?: null,
+                'parts_config'          => $normalizedParts,
+            ]);
+
+            $activity->update([
+                'course_section_id' => $section->id,
+                'title'             => $this->quizTitle,
+                'description'       => $this->quizDescription,
+                'max_score'         => (float) $this->maxGrade,
+            ]);
+
+            GradeItem::where('course_activity_id', $activity->id)->update([
+                'course_id' => $course->id,
+                'item_name' => $this->quizTitle,
+                'grademax'  => (float) $this->maxGrade,
+            ]);
+
+            $this->editingActivityId = null;
+            $this->step = 'list';
+            $this->loadQuizzes();
+            session()->flash('success', "✅ Cuestionario '{$this->quizTitle}' actualizado correctamente.");
+            return;
         }
 
         $quiz = Quiz::create([

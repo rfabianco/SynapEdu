@@ -59,16 +59,17 @@
         </div>
 
         <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                 <thead class="border-b border-gray-200 bg-gray-50 text-xs font-semibold uppercase text-gray-500 dark:border-gray-700 dark:bg-gray-700/50 dark:text-gray-300">
                     <tr>
-                        <th class="px-6 py-4">Nombre del Examen</th>
-                        <th class="px-6 py-4">Curso / Sección</th>
-                        <th class="px-6 py-4">Estructura por Partes</th>
-                        <th class="px-6 py-4 text-center">Preguntas</th>
-                        <th class="px-6 py-4 text-center">Temporizador</th>
-                        <th class="px-6 py-4 text-center">Nota Máx</th>
-                        <th class="px-6 py-4 text-right">Acciones</th>
+                        <th class="px-4 py-3.5">Nombre del Examen</th>
+                        <th class="px-4 py-3.5">Curso / Sección</th>
+                        <th class="px-4 py-3.5">Estructura por Partes</th>
+                        <th class="px-3 py-3.5 text-center whitespace-nowrap">Preguntas</th>
+                        <th class="px-3 py-3.5 text-center whitespace-nowrap">Temporizador</th>
+                        <th class="px-3 py-3.5 text-center whitespace-nowrap">Nota Máx</th>
+                        <th class="px-4 py-3.5 text-right">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
@@ -80,38 +81,38 @@
                             $loadedCount = $quiz?->questions?->count() ?? 0;
                         @endphp
                         <tr class="hover:bg-gray-50/75 dark:hover:bg-gray-700/30 transition">
-                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-white">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xl">📝</span>
-                                    <div>
-                                        <div class="flex items-center gap-2">
-                                            <span>{{ $act->title }}</span>
+                            <td class="px-4 py-3.5 font-semibold text-gray-900 dark:text-white">
+                                <div class="flex items-start gap-2.5">
+                                    <span class="text-xl shrink-0 mt-0.5">📝</span>
+                                    <div class="space-y-1">
+                                        <div class="font-extrabold text-gray-900 dark:text-white">{{ $act->title }}</div>
+                                        <div class="flex flex-wrap items-center gap-1.5">
                                             @if($quiz?->is_paid)
-                                                <span class="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                                                <span class="whitespace-nowrap rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
                                                     💲 De Pago: ${{ number_format($quiz->price, 0, ',', '.') }}
                                                 </span>
                                             @else
-                                                <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                                <span class="whitespace-nowrap rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                                                     Gratuito
                                                 </span>
                                             @endif
+                                            <span class="text-[11px] font-normal text-gray-400 whitespace-nowrap">ID Quiz: #{{ $act->actable_id }}</span>
                                         </div>
-                                        <div class="text-[11px] font-normal text-gray-400">ID Quiz: #{{ $act->actable_id }}</div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 text-xs">
-                                <span class="inline-block rounded bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold mb-0.5">
+                            <td class="px-4 py-3.5 text-xs">
+                                <span class="inline-block whitespace-nowrap rounded bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold mb-1">
                                     📁 {{ $act->section?->course?->category?->name ?? 'General' }}
-                                </span><br>
-                                <span class="font-bold text-gray-800 dark:text-gray-200">{{ $act->section?->course?->fullname }} ({{ $act->section?->course?->shortname }})</span><br>
-                                <span class="text-gray-500">{{ $act->section?->title }}</span>
+                                </span>
+                                <div class="font-bold text-gray-800 dark:text-gray-200">{{ $act->section?->course?->fullname }} ({{ $act->section?->course?->shortname }})</div>
+                                <div class="text-gray-500">{{ $act->section?->title }}</div>
                             </td>
-                            <td class="px-6 py-4 text-xs">
+                            <td class="px-4 py-3.5 text-xs">
                                 @if(!empty($parts))
-                                    <div class="flex flex-wrap gap-1">
+                                    <div class="flex flex-wrap gap-1 max-w-[180px]">
                                         @foreach($parts as $p)
-                                            <span class="rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                                            <span class="whitespace-nowrap rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
                                                 {{ $p['title'] }}: {{ $p['target_questions'] }} preg.
                                             </span>
                                         @endforeach
@@ -120,46 +121,52 @@
                                     <span class="text-gray-400">General</span>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 text-center">
+                            <td class="px-3 py-3.5 text-center whitespace-nowrap">
                                 <span class="inline-flex items-center justify-center rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-bold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300">
                                     {{ $loadedCount }}{{ $plannedTotal > 0 ? ' / ' . $plannedTotal : '' }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 text-center text-xs font-semibold text-amber-700 dark:text-amber-400">
+                            <td class="px-3 py-3.5 text-center text-xs font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
                                 ⏱️ {{ $quiz?->time_limit_minutes ?? '-' }} min
                             </td>
-                            <td class="px-6 py-4 text-center">
+                            <td class="px-3 py-3.5 text-center whitespace-nowrap">
                                 <div class="font-mono font-bold text-gray-900 dark:text-white">{{ $quiz?->max_grade ?? '-' }} pts</div>
                                 @if($quiz)
                                     <div class="mt-1 flex flex-col items-center gap-1">
                                         <button type="button" wire:click="toggleShowScore({{ $quiz->id }})"
-                                            class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold border transition {{ $quiz->show_score_to_student ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100' }}"
+                                            class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold border transition {{ $quiz->show_score_to_student ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100' }}"
                                             title="Clic para habilitar o deshabilitar que el alumno vea sus puntos obtenidos">
                                             {{ $quiz->show_score_to_student ? '👁️ Pts Visibles' : '🙈 Pts Ocultos' }}
                                         </button>
 
                                         <button type="button" wire:click="toggleAntiCheat({{ $quiz->id }})"
-                                            class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold border transition {{ ($quiz->enable_anti_cheat ?? true) ? 'bg-indigo-50 text-indigo-800 border-indigo-300 hover:bg-indigo-100' : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200' }}"
+                                            class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold border transition {{ ($quiz->enable_anti_cheat ?? true) ? 'bg-indigo-50 text-indigo-800 border-indigo-300 hover:bg-indigo-100' : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200' }}"
                                             title="Clic para activar o desactivar protección anti-copia, anti-traducción y salida automática al cambiar de pestaña">
                                             {{ ($quiz->enable_anti_cheat ?? true) ? '🛡️ Anti-Copia/IA: SÍ' : '🛡️ Anti-Copia/IA: NO' }}
                                         </button>
                                     </div>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 text-right space-x-2">
-                                <button wire:click="goToQuestions({{ $act->id }})"
-                                    class="inline-flex items-center rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-300">
-                                    ✏️ Preguntas y Partes
-                                </button>
-                                <a href="{{ route('quiz.show', $act->actable_id) }}"
-                                    class="inline-flex items-center rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                    👁️ Rendir / Vista Previa
-                                </a>
-                                <button wire:click="deleteQuiz({{ $act->id }})"
-                                    data-confirm="¿Eliminar este cuestionario y todas sus preguntas e intentos?"
-                                    class="inline-flex items-center rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-300">
-                                    🗑️
-                                </button>
+                            <td class="px-4 py-3.5 text-right">
+                                <div class="flex flex-wrap justify-end gap-1.5 min-w-[205px]">
+                                    <button wire:click="goEdit({{ $act->id }})"
+                                        class="inline-flex items-center whitespace-nowrap rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 border border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                                        ⚙️ Editar Examen
+                                    </button>
+                                    <button wire:click="goToQuestions({{ $act->id }})"
+                                        class="inline-flex items-center whitespace-nowrap rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-300">
+                                        ✏️ Preguntas y Partes
+                                    </button>
+                                    <a href="{{ route('quiz.show', $act->actable_id) }}"
+                                        class="inline-flex items-center whitespace-nowrap rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                        👁️ Rendir / Vista Previa
+                                    </a>
+                                    <button wire:click="deleteQuiz({{ $act->id }})"
+                                        data-confirm="¿Eliminar este cuestionario y todas sus preguntas e intentos?"
+                                        class="inline-flex items-center whitespace-nowrap rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-300">
+                                        🗑️
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -178,6 +185,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
             @if($quizzes->hasPages())
                 <div class="px-6 py-4 border-t border-gray-100 bg-gray-50/50">
                     {{ $quizzes->links() }}
@@ -194,7 +202,9 @@
             <div class="flex items-center gap-4 mb-6">
                 <div class="flex items-center gap-2">
                     <span class="flex h-7 w-7 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">1</span>
-                    <span class="text-sm font-semibold text-gray-900 dark:text-white">Configuración, Temporizador y Partes del Examen</span>
+                    <span class="text-sm font-semibold text-gray-900 dark:text-white">
+                        {{ $editingActivityId ? 'Editar Examen: Nombre, Instrucciones, Partes y Horarios' : 'Configuración, Temporizador y Partes del Examen' }}
+                    </span>
                 </div>
                 <div class="h-px flex-1 bg-gray-200 dark:bg-gray-700"></div>
                 <div class="flex items-center gap-2 opacity-50">
@@ -409,7 +419,7 @@
                     </button>
                     <button type="submit"
                         class="rounded-xl bg-amber-500 px-6 py-2.5 text-xs font-bold text-white shadow hover:bg-amber-400">
-                        Guardar y Pasar a Crear Preguntas →
+                        {{ $editingActivityId ? '💾 Guardar Cambios del Examen' : 'Guardar y Pasar a Crear Preguntas →' }}
                     </button>
                 </div>
             </form>

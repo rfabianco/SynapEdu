@@ -49,6 +49,13 @@
         </div>
     @endif
 
+    @if($lastResetPasswordNotice)
+        <div class="rounded-xl bg-amber-50 p-4 text-sm font-extrabold text-amber-900 border-2 border-amber-300 flex items-center justify-between gap-4 shadow-sm">
+            <span>{{ $lastResetPasswordNotice }}</span>
+            <button type="button" wire:click="$set('lastResetPasswordNotice', null)" class="text-amber-700 hover:text-amber-950 font-bold text-lg">&times;</button>
+        </div>
+    @endif
+
     <!-- Buscador y Controles de Selección de Estudiantes -->
     <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -156,7 +163,13 @@
                             <td class="px-5 py-4">
                                 <span class="font-bold text-gray-900 dark:text-white">{{ $u->enrollments->count() }}</span> asignatura(s)
                             </td>
-                            <td class="px-5 py-4 text-right">
+                            <td class="px-5 py-4 text-right space-x-1.5 whitespace-nowrap">
+                                @if(!$u->isSoftwareOwner())
+                                    <button type="button" wire:click="openResetPasswordModal({{ $u->id }})"
+                                        class="inline-flex items-center rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 border border-amber-200 hover:bg-amber-100">
+                                        🔑 Restablecer Clave
+                                    </button>
+                                @endif
                                 @if($u->id !== auth()->id())
                                     <button wire:click="deleteUser({{ $u->id }})"
                                         data-confirm="¿Estás seguro de eliminar este usuario?"
@@ -569,6 +582,53 @@
                         </div>
                     @endif
                 </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 3: RESTABLECER CONTRASEÑA POR EL ADMINISTRADOR (ALUMNOS SIN EMAIL)  -->
+    <!-- ========================================================================= -->
+    @if($showResetPasswordModal)
+        <div class="fixed inset-0 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm" style="z-index: 9999;">
+            <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-amber-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-amber-600 to-orange-600 px-6 py-4 text-white flex justify-between items-center">
+                    <div>
+                        <h3 class="text-lg font-extrabold">🔑 Restablecer Contraseña</h3>
+                        <p class="text-xs text-amber-100">{{ $resetPasswordUserName }} ({{ $resetPasswordUsername }})</p>
+                    </div>
+                    <button type="button" wire:click="$set('showResetPasswordModal', false)" class="text-amber-100 hover:text-white text-xl font-bold">&times;</button>
+                </div>
+
+                <form wire:submit.prevent="confirmResetPassword" class="p-6 space-y-4">
+                    <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+                        ℹ️ Ideal para estudiantes que no tienen correo electrónico. Asigna o genera una nueva contraseña para entregársela directamente.
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-bold text-gray-700">Nueva Contraseña *</label>
+                            <button type="button" wire:click="generateNewAdminPassword"
+                                class="text-xs font-extrabold text-indigo-600 hover:underline">
+                                🎲 Generar Aleatoria
+                            </button>
+                        </div>
+                        <input type="text" wire:model="newAdminPassword"
+                            class="w-full rounded-xl border-2 border-amber-300 px-3.5 py-2 text-sm font-mono font-bold text-gray-900" required>
+                        @error('newAdminPassword') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-3 border-t border-gray-100">
+                        <button type="button" wire:click="$set('showResetPasswordModal', false)"
+                            class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-700">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                            class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow">
+                            💾 Guardar Nueva Contraseña
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     @endif

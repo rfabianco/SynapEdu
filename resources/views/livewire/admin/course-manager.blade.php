@@ -106,25 +106,28 @@
                                 <span class="font-medium text-gray-900 dark:text-white">{{ $course->enrollments->count() }}</span> usuarios
                             </td>
                             <td class="px-6 py-4">
-                                @if($course->is_published)
-                                    <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                        ● Visible
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                                        ○ Oculto
-                                    </span>
-                                @endif
+                                <button type="button" wire:click="toggleVisibility({{ $course->id }})"
+                                    title="{{ $course->is_published ? 'Clic para ocultar el curso a los estudiantes' : 'Clic para hacer visible el curso a los estudiantes' }}"
+                                    class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition shadow-sm border
+                                    {{ $course->is_published
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                                        : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' }}">
+                                    <span>{{ $course->is_published ? '👁️ Visible' : '🙈 Oculto' }}</span>
+                                </button>
                             </td>
-                            <td class="px-6 py-4 text-right space-x-2">
+                            <td class="px-6 py-4 text-right space-x-1.5 whitespace-nowrap">
                                 <a href="{{ route('course.show', $course->id) }}" class="inline-flex items-center rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-300">
                                     Ver Aula →
                                 </a>
+                                <button type="button" wire:click="openEditModal({{ $course->id }})"
+                                    class="inline-flex items-center rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                                    ✏️ Editar
+                                </button>
                                 <button 
                                     wire:click="deleteCourse({{ $course->id }})" 
                                     data-confirm="¿Estás seguro de eliminar este curso y todos sus contenidos?"
                                     class="inline-flex items-center rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-300">
-                                    Eliminar
+                                    🗑️ Eliminar
                                 </button>
                             </td>
                         </tr>
@@ -151,7 +154,7 @@
             <div class="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-800 dark:border dark:border-gray-700">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-700">
                     <h3 class="text-xl font-bold text-gray-900 dark:text-white">
-                        Crear Nuevo Curso
+                        {{ $editingCourseId ? '✏️ Editar Curso' : 'Crear Nuevo Curso' }}
                     </h3>
                     <button wire:click="$set('showCreateModal', false)" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                         ✕
@@ -217,6 +220,11 @@
                                 <img src="{{ $courseIconUpload->temporaryUrl() }}" class="h-14 w-14 rounded-xl object-cover border border-indigo-300 shadow-sm">
                                 <span class="text-[11px] text-emerald-700 font-bold">✅ Vista previa del icono (mantiene calidad y animación GIF)</span>
                             </div>
+                        @elseif($existingCoverImage)
+                            <div class="pt-1 flex items-center gap-3">
+                                <img src="{{ $existingCoverImage }}" class="h-14 w-14 rounded-xl object-cover border border-gray-300 shadow-sm">
+                                <span class="text-[11px] text-gray-500 font-semibold">Imagen actual del curso (sube otra para reemplazarla)</span>
+                            </div>
                         @endif
                     </div>
 
@@ -239,7 +247,7 @@
                             Cancelar
                         </button>
                         <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white shadow hover:bg-indigo-500">
-                            Guardar Curso
+                            {{ $editingCourseId ? '💾 Guardar Cambios del Curso' : 'Guardar Curso' }}
                         </button>
                     </div>
                 </form>

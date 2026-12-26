@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\WithFileUploads;
+use Livewire\Attributes\Locked;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Support\InstitutionStorageManager;
@@ -17,8 +18,11 @@ class CourseManager extends Component
 
     public $categories;
 
-    // Formulario de creación de curso
+    // Formulario de creación / edición de curso
     public bool $showCreateModal = false;
+    #[Locked]
+    public ?int $editingCourseId = null;
+    public ?string $existingCoverImage = null;
     public string $fullname = '';
     public string $shortname = '';
     public string $summary = '';
@@ -78,10 +82,44 @@ class CourseManager extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['fullname', 'shortname', 'summary', 'enrollment_key', 'courseIconUpload']);
+        $this->reset(['editingCourseId', 'existingCoverImage', 'fullname', 'shortname', 'summary', 'enrollment_key', 'courseIconUpload']);
         $this->format = 'topics';
         $this->is_published = true;
         $this->showCreateModal = true;
+    }
+
+    public function openEditModal(int $courseId)
+    {
+        $this->ensureStaff();
+        $user = Auth::user();
+        $course = Course::when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
+            ->findOrFail($courseId);
+
+        $this->editingCourseId = $course->id;
+        $this->existingCoverImage = $course->cover_image;
+        $this->fullname = $course->fullname;
+        $this->shortname = $course->shortname;
+        $this->summary = $course->summary ?? '';
+        $this->category_id = $course->category_id;
+        $this->format = $course->format ?: 'topics';
+        $this->enrollment_key = $course->enrollment_key ?? '';
+        $this->is_published = (bool) $course->is_published;
+        $this->courseIconUpload = null;
+        $this->resetErrorBag();
+        $this->showCreateModal = true;
+    }
+
+    public function toggleVisibility(int $courseId)
+    {
+        $this->ensureStaff();
+        $user = Auth::user();
+        $course = Course::when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
+            ->findOrFail($courseId);
+
+        $course->update(['is_published' => !$course->is_published]);
+        $state = $course->is_published ? 'Visible para estudiantes' : 'Oculto para estudiantes';
+        $this->loadData();
+        session()->flash('success', "👁️ Curso «{$course->fullname}»: {$state}.");
     }
 
     public function openCategoryModal()
@@ -122,16 +160,55 @@ class CourseManager extends Component
     public function createCourse()
     {
         $this->ensureStaff();
-        $rules = $this->rules;
+        $user = Auth::user();
+
+        $shortnameRule = $this->editingCourseId
+            ? 'required|min:2|max:50|unique:courses,shortname,' . $this->editingCourseId
+            : 'required|min:2|max:50|unique:courses,shortname';
+
+        $rules = [
+            'fullname'    => 'required|min:3|max:255',
+            'shortname'   => $shortnameRule,
+            'category_id' => 'required|exists:course_categories,id',
+            'format'      => 'required|in:topics,weeks',
+        ];
         if ($this->courseIconUpload) {
             $rules['courseIconUpload'] = 'file|mimes:jpg,jpeg,png,gif,webp|max:10240';
         }
         $this->validate($rules);
 
-        $user = Auth::user();
         $category = CourseCategory::when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
             ->findOrFail($this->category_id);
         $institutionId = $user->institution_id ?? $category->institution_id;
+
+        if ($this->editingCourseId) {
+            $course = Course::when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
+                ->findOrFail($this->editingCourseId);
+
+            $coverImagePath = $course->cover_image;
+            if ($this->courseIconUpload) {
+                $coursesFolder = InstitutionStorageManager::baseFolder(null, $course->institution_id ?? $institutionId) . '/courses';
+                $stored = $this->courseIconUpload->store($coursesFolder, 'public');
+                $coverImagePath = '/storage/' . $stored;
+            }
+
+            $course->update([
+                'fullname'       => $this->fullname,
+                'shortname'      => strtoupper($this->shortname),
+                'category_id'    => $this->category_id,
+                'summary'        => $this->summary,
+                'cover_image'    => $coverImagePath,
+                'format'         => $this->format,
+                'enrollment_key' => $this->enrollment_key ?: null,
+                'is_published'   => $this->is_published,
+            ]);
+
+            $this->reset(['editingCourseId', 'existingCoverImage', 'courseIconUpload']);
+            $this->showCreateModal = false;
+            $this->loadData();
+            session()->flash('success', "✅ Curso '{$course->fullname}' actualizado exitosamente.");
+            return;
+        }
 
         $coverImagePath = null;
         if ($this->courseIconUpload) {
@@ -168,7 +245,7 @@ class CourseManager extends Component
             'status' => 'active',
         ]);
 
-        $this->reset(['courseIconUpload']);
+        $this->reset(['editingCourseId', 'existingCoverImage', 'courseIconUpload']);
         $this->showCreateModal = false;
         $this->loadData();
         session()->flash('success', "Curso '{$course->fullname}' creado exitosamente.");

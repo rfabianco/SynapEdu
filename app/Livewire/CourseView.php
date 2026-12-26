@@ -55,6 +55,7 @@ class CourseView extends Component
     {
         $this->course = Course::with([
             'category',
+            'institution',
             'sections.activities.actable',
             'enrollments.user.roles',
         ])->findOrFail($courseId);
@@ -103,6 +104,15 @@ class CourseView extends Component
     {
         $this->ensureCanManageCourse();
         $this->isEditing = !$this->isEditing;
+    }
+
+    public function toggleCourseVisibility()
+    {
+        $this->ensureCanManageCourse();
+        $this->course->update(['is_published' => !$this->course->is_published]);
+        $this->refreshCourse();
+        $state = $this->course->is_published ? 'Visible para estudiantes' : 'Oculto para estudiantes';
+        session()->flash('status', "👁️ Estado del curso actualizado: {$state}.");
     }
 
     public function setTab(string $tab)
