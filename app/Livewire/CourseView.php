@@ -115,8 +115,36 @@ class CourseView extends Component
         session()->flash('status', "👁️ Estado del curso actualizado: {$state}.");
     }
 
+    public function toggleParticipantsVisibility()
+    {
+        $this->ensureCanManageCourse();
+        $this->course->update(['show_participants_to_students' => !$this->course->show_participants_to_students]);
+        $this->refreshCourse();
+        $state = $this->course->show_participants_to_students ? __('Visible para estudiantes') : __('Oculto para estudiantes');
+        session()->flash('status', "👥 " . __('Pestaña Participantes:') . " {$state}.");
+    }
+
+    public function toggleGradesVisibility()
+    {
+        $this->ensureCanManageCourse();
+        $this->course->update(['show_grades_to_students' => !$this->course->show_grades_to_students]);
+        $this->refreshCourse();
+        $state = $this->course->show_grades_to_students ? __('Visible para estudiantes') : __('Oculto para estudiantes');
+        session()->flash('status', "📊 " . __('Pestaña Calificaciones:') . " {$state}.");
+    }
+
     public function setTab(string $tab)
     {
+        $user = Auth::user();
+        $canManage = $user && $user->hasRole(['super_admin', 'admin', 'teacher', 'manager']);
+        if (!$canManage) {
+            if ($tab === 'participants' && !$this->course->show_participants_to_students) {
+                $tab = 'course';
+            }
+            if ($tab === 'grades' && !$this->course->show_grades_to_students) {
+                $tab = 'course';
+            }
+        }
         $this->activeTab = $tab;
     }
 

@@ -688,54 +688,92 @@
         </div>
     @else
         @if($isFinished)
-            <!-- Resumen de Calificación Final + RETROALIMENTACIÓN COMPLETA -->
+            @php
+                $isExcellent = $attempt ? $attempt->isExcellentPerformance(90.0) : false;
+                $scorePct = $attempt ? $attempt->scorePercentage() : 0;
+            @endphp
+            <!-- Resumen de Calificación Final -->
             <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 p-8 text-center text-white shadow-lg">
-                <span class="text-4xl">🎉</span>
-                <h2 class="mt-2 text-2xl font-extrabold">¡Evaluación Finalizada!</h2>
+                <span class="text-4xl">{{ $isExcellent ? '🏆' : '🎉' }}</span>
+                <h2 class="mt-2 text-2xl font-extrabold">{{ __('¡Evaluación Finalizada!') }}</h2>
                 <p class="mt-1 text-indigo-100 text-sm">
-                    @if($quiz->show_score_to_student || $canManage)
-                        Revisa abajo tu calificación y la retroalimentación detallada de cada pregunta.
+                    @if($canManage)
+                        {{ __('Revisa abajo la calificación y la retroalimentación detallada de cada pregunta (vista docente).') }}
                     @else
-                        Tus respuestas han sido enviadas y registradas satisfactoriamente en el sistema.
+                        {{ __('Tus respuestas han sido enviadas y registradas satisfactoriamente en el sistema.') }}
                     @endif
                 </p>
 
                 @if($quiz->show_score_to_student || $canManage)
                     <div class="mt-6 inline-flex items-baseline gap-2 rounded-xl bg-white/20 px-6 py-3 backdrop-blur-md">
-                        <span class="text-xs uppercase font-medium">Calificación Obtenida:</span>
+                        <span class="text-xs uppercase font-medium">{{ __('Calificación Obtenida:') }}</span>
                         <span class="text-3xl font-extrabold">{{ $score }}</span>
-                        <span class="text-sm font-semibold text-indigo-200">/ {{ $totalPoints > 0 ? $totalPoints : $quiz->max_grade }} pts</span>
+                        <span class="text-sm font-semibold text-indigo-200">/ {{ $totalPoints > 0 ? $totalPoints : $quiz->max_grade }} pts ({{ $scorePct }}%)</span>
                         @if(!$quiz->show_score_to_student && $canManage)
-                            <span class="ml-2 rounded bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">Oculto al alumno</span>
+                            <span class="ml-2 rounded bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">{{ __('Oculto al alumno') }}</span>
                         @endif
                     </div>
                 @else
                     <div class="mt-6 inline-flex items-center gap-2 rounded-xl bg-white/15 px-5 py-3 backdrop-blur-md text-xs font-bold text-indigo-100">
-                        🔒 La visualización de puntaje (pts) se encuentra reservada por el docente / institución.
+                        🔒 {{ __('La visualización de puntaje (pts) se encuentra reservada por el docente / institución.') }}
                     </div>
                 @endif
 
-                    <div class="mt-6 max-w-lg mx-auto rounded-xl bg-indigo-950/50 border border-indigo-400/50 px-5 py-3 text-xs font-extrabold text-indigo-100">
-                        🔒 Tu examen fue enviado definitivamente y quedó totalmente cerrado (sin más intentos disponibles).
+                @if($isExcellent)
+                    <div class="mt-6 max-w-2xl mx-auto rounded-2xl bg-gradient-to-r from-amber-400/25 via-yellow-300/25 to-emerald-400/25 border-2 border-amber-300/70 p-5 text-white shadow-inner">
+                        <div class="text-lg font-extrabold text-amber-200">
+                            🌟 {{ __('¡FELICITACIONES! DESEMPEÑO EXCELENTE') }} ({{ $scorePct }}%)
+                        </div>
+                        <p class="mt-1.5 text-xs sm:text-sm text-amber-50 leading-relaxed">
+                            {{ __('Has obtenido un resultado sobresaliente en esta evaluación. Por tu excelencia académica recibirás un reconocimiento en público por parte de la institución.') }}
+                        </p>
+                        @if($attempt && $attempt->recognition_download_enabled)
+                            <div class="mt-4">
+                                <a href="{{ route('student.reports.recognition', $attempt->id) }}" target="_blank"
+                                    class="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg transition">
+                                    🏆 {{ __('Descargar Certificado de Reconocimiento') }}
+                                </a>
+                            </div>
+                        @else
+                            <div class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-950/35 px-3.5 py-1.5 text-[11px] font-bold text-amber-100">
+                                🔒 {{ __('El botón de descarga de tu reconocimiento será activado por el Administrador una vez te feliciten en público.') }}
+                            </div>
+                        @endif
                     </div>
+                @endif
+
+                <div class="mt-6 max-w-lg mx-auto rounded-xl bg-indigo-950/50 border border-indigo-400/50 px-5 py-3 text-xs font-extrabold text-indigo-100">
+                    🔒 {{ __('Tu examen fue enviado definitivamente y quedó totalmente cerrado (sin más intentos disponibles).') }}
+                </div>
 
                 <div class="mt-6 flex flex-wrap justify-center gap-3">
+                    @if($attempt)
+                        <a href="{{ route('student.reports.download', $attempt->id) }}" target="_blank"
+                            class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-5 py-2.5 text-xs font-extrabold text-white shadow-md transition">
+                            📥 {{ __('Descargar Reporte del Examen') }}
+                        </a>
+                    @endif
+                    <a href="{{ route('student.reports') }}"
+                        class="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 px-4 py-2.5 text-xs font-extrabold text-white shadow transition">
+                        📄 {{ __('Mis Reportes y Reconocimientos') }}
+                    </a>
                     @if($canManage)
                         <button type="button" wire:click="$set('showAttemptsAuditModal', true)"
                             class="rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow transition">
-                            ⚡ Gestionar Intentos / Reiniciar por Falla de Internet o Energía
+                            ⚡ {{ __('Gestionar Intentos / Reiniciar por Falla de Internet o Energía') }}
                         </button>
                     @endif
                     <a href="{{ route('dashboard') }}" class="rounded-xl bg-white px-5 py-2.5 text-xs font-bold text-indigo-700 shadow hover:bg-indigo-50">
-                        Volver al Área Personal
+                        {{ __('Volver al Área Personal') }}
                     </a>
                 </div>
             </div>
 
-            <!-- REVISIÓN Y RETROALIMENTACIÓN PREGUNTA POR PREGUNTA -->
+            <!-- REVISIÓN Y RETROALIMENTACIÓN PREGUNTA POR PREGUNTA (SOLO DOCENTE / ADMIN; OCULTO PARA ESTUDIANTES) -->
+            @if($canManage)
             <div class="space-y-6">
                 <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">
-                    📋 Revisión de Respuestas y Retroalimentación
+                    📋 {{ __('Revisión de Respuestas y Retroalimentación (Vista Docente)') }}
                 </h3>
 
                 @foreach($partsConfig as $part)
@@ -799,6 +837,7 @@
                     @endif
                 @endforeach
             </div>
+            @endif
         @else
             @if($quiz->questions->isEmpty())
                 <div class="rounded-2xl border border-dashed border-gray-300 p-8 text-center dark:border-gray-700">
@@ -957,7 +996,16 @@
                     })"
                     class="space-y-8">
                     @php
-                        $globalQuestionIndex = 1;
+                        // Secuencia continua de numeración de preguntas a través de todas las partes del examen
+                        $partStartNumbers = [];
+                        $runningQNum = 1;
+                        foreach ($activeExamParts as $ap) {
+                            $apNum = (int) $ap['number'];
+                            $partStartNumbers[$apNum] = $runningQNum;
+                            $runningQNum += $quiz->questions
+                                ->filter(fn($qq) => (int) ($qq->pivot->part_number ?? 1) === $apNum && $qq->type !== 'description')
+                                ->count();
+                        }
                         $partsToRender = $canManage ? $activeExamParts : $activeExamParts->filter(fn($p) => (int) $p['number'] === (int) $currentPartNumber)->values();
                         $currentPartRequiredVideoIds = [];
                     @endphp
@@ -965,6 +1013,8 @@
                     @foreach($partsToRender as $part)
                         @php
                             $pNum = (int) $part['number'];
+                            $partStartNumber = $partStartNumbers[$pNum] ?? 1;
+                            $globalQuestionIndex = $partStartNumber;
                             $studentSeed = $user->id . '_' . ($attempt?->id ?? 1) . '_' . $quiz->id;
                             // Orden aleatorio único por cada estudiante para evitar copia entre alumnos
                             $partQuestions = $quiz->questions
@@ -975,10 +1025,32 @@
                                     return $prefix . sprintf('%010u', crc32($studentSeed . '_question_' . $q->id));
                                 })
                                 ->values();
+                            $navGradableQuestions = $partQuestions->filter(fn($pq) => $pq->type !== 'description')->values();
+                            $navGradableIds = $navGradableQuestions->pluck('id')->map(fn($id) => (int) $id)->values()->all();
+                            $firstGradableId = $navGradableIds[0] ?? null;
                         @endphp
 
                         @if($partQuestions->isNotEmpty())
-                            <div class="space-y-4">
+                            <div class="space-y-4"
+                                wire:key="exam-part-{{ $pNum }}"
+                                x-data="{
+                                    activeQuestionId: {{ $firstGradableId ?: 'null' }},
+                                    questionIds: {{ json_encode($navGradableIds) }},
+                                    selectQuestion(id) {
+                                        this.activeQuestionId = Number(id);
+                                        this.$nextTick(() => {
+                                            document.getElementById('question-card-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                        });
+                                    },
+                                    prevQuestion() {
+                                        const idx = this.questionIds.indexOf(this.activeQuestionId);
+                                        if (idx > 0) this.selectQuestion(this.questionIds[idx - 1]);
+                                    },
+                                    nextQuestion() {
+                                        const idx = this.questionIds.indexOf(this.activeQuestionId);
+                                        if (idx >= 0 && idx < this.questionIds.length - 1) this.selectQuestion(this.questionIds[idx + 1]);
+                                    }
+                                }">
                                 {{-- Cabecera de la Parte del Examen --}}
                                 <div class="rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4 text-white shadow">
                                     <div class="flex items-center justify-between">
@@ -991,36 +1063,62 @@
                                             </h3>
                                         </div>
                                         <span class="rounded-xl bg-white/20 px-3 py-1 text-xs font-extrabold backdrop-blur-sm">
-                                            {{ $partQuestions->count() }} ítem(s) en esta parte
+                                            {{ $navGradableQuestions->count() }} {{ __('pregunta(s) en esta parte') }}
                                         </span>
                                     </div>
                                 </div>
 
-                                {{-- Menú Rápido de Navegación por Preguntas (Ir a: 1, 2, 3, 4, 5...) --}}
-                                @php
-                                    $navGradableQuestions = $partQuestions->filter(fn($pq) => $pq->type !== 'description')->values();
-                                @endphp
-                                @if($navGradableQuestions->count() > 1)
-                                    <div class="sticky top-24 z-20 rounded-xl border border-indigo-200 bg-white/95 dark:bg-gray-800/95 dark:border-indigo-800 px-4 py-2.5 shadow-sm backdrop-blur-md flex flex-wrap items-center gap-2">
-                                        <span class="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 mr-1">
-                                            🧭 {{ __('Ir a pregunta:') }}
-                                        </span>
-                                        @foreach($navGradableQuestions as $navIdx => $navQ)
-                                            @php
-                                                $navAns = $userAnswers[$navQ->id] ?? null;
-                                                $isAnswered = is_array($navAns)
-                                                    ? !empty(array_filter($navAns, fn($v) => trim((string) $v) !== ''))
-                                                    : ($navAns !== null && trim((string) $navAns) !== '');
-                                            @endphp
-                                            <button type="button"
-                                                @click="document.getElementById('question-card-{{ $navQ->id }}')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
-                                                class="h-8 min-w-[2rem] px-2.5 rounded-lg text-xs font-extrabold border transition
-                                                {{ $isAnswered
-                                                    ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
-                                                    : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-600 hover:text-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600' }}">
-                                                {{ $globalQuestionIndex + $navIdx }}
-                                            </button>
-                                        @endforeach
+                                {{-- Menú Rápido de Navegación por Preguntas (Ir a: 1, 2, 3... / 4, 5, 6, 7...) --}}
+                                @if($navGradableQuestions->count() >= 1)
+                                    <div class="sticky top-24 z-20 rounded-xl border border-indigo-200 bg-white/95 dark:bg-gray-800/95 dark:border-indigo-800 px-4 py-2.5 shadow-sm backdrop-blur-md flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 mr-1">
+                                                🧭 {{ __('Ir a pregunta:') }}
+                                            </span>
+                                            @foreach($navGradableQuestions as $navIdx => $navQ)
+                                                @php
+                                                    $navAns = $userAnswers[$navQ->id] ?? null;
+                                                    $isAnswered = is_array($navAns)
+                                                        ? !empty(array_filter($navAns, fn($v) => trim((string) $v) !== ''))
+                                                        : ($navAns !== null && trim((string) $navAns) !== '');
+                                                    $seqNum = $partStartNumber + $navIdx;
+                                                @endphp
+                                                @if(!$canManage)
+                                                    <button type="button"
+                                                        @click="selectQuestion({{ $navQ->id }})"
+                                                        :class="activeQuestionId === {{ $navQ->id }}
+                                                            ? 'bg-indigo-600 text-white border-indigo-600 ring-2 ring-indigo-300 shadow'
+                                                            : '{{ $isAnswered ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700' : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-600 hover:text-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600' }}'"
+                                                        class="h-8 min-w-[2rem] px-2.5 rounded-lg text-xs font-extrabold border transition">
+                                                        {{ $seqNum }}
+                                                    </button>
+                                                @else
+                                                    <button type="button"
+                                                        @click="document.getElementById('question-card-{{ $navQ->id }}')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                                                        class="h-8 min-w-[2rem] px-2.5 rounded-lg text-xs font-extrabold border transition
+                                                        {{ $isAnswered
+                                                            ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                                                            : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-600 hover:text-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600' }}">
+                                                        {{ $seqNum }}
+                                                    </button>
+                                                @endif
+                                            @endforeach
+                                        </div>
+
+                                        @if(!$canManage && $navGradableQuestions->count() > 1)
+                                            <div class="flex items-center gap-1.5">
+                                                <button type="button" @click="prevQuestion()"
+                                                    :disabled="questionIds.indexOf(activeQuestionId) <= 0"
+                                                    class="px-2.5 py-1 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                                                    ← {{ __('Anterior') }}
+                                                </button>
+                                                <button type="button" @click="nextQuestion()"
+                                                    :disabled="questionIds.indexOf(activeQuestionId) >= questionIds.length - 1"
+                                                    class="px-2.5 py-1 rounded-lg text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                                                    {{ __('Siguiente') }} →
+                                                </button>
+                                            </div>
+                                        @endif
                                     </div>
                                 @endif
 
@@ -1047,7 +1145,11 @@
                                         $qRequiresOwnVideo = !empty($q->video_url) && (bool) ($q->require_video_watch ?? false);
                                         $isBlockedByPartDesc = !$canManage && ($q->type !== 'description') && !empty($partDescRequiredVideoIds);
                                     @endphp
-                                    <div id="question-card-{{ $q->id }}" class="scroll-mt-36 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                                    <div id="question-card-{{ $q->id }}"
+                                        @if(!$canManage && $q->type !== 'description')
+                                            x-show="activeQuestionId === {{ $q->id }}" x-cloak
+                                        @endif
+                                        class="scroll-mt-36 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                                         <div class="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-700">
                                             <div class="flex items-center gap-2">
                                                 @if($q->type !== 'description')
@@ -1477,6 +1579,13 @@
                                                         wire:click="authorizeBlockedStudent({{ $att->id }})"
                                                         class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-extrabold">
                                                         🔓 {{ __('Autorizar Retomar') }}
+                                                    </button>
+                                                @endif
+                                                @if($att->isExcellentPerformance(90.0))
+                                                    <button type="button"
+                                                        wire:click="toggleRecognitionDownload({{ $att->id }})"
+                                                        class="px-3 py-1.5 rounded-lg font-extrabold border transition {{ $att->recognition_download_enabled ? 'bg-amber-400 text-slate-950 border-amber-500 hover:bg-amber-300' : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100' }}">
+                                                        {{ $att->recognition_download_enabled ? '🏆 ' . __('Reconocimiento Activo') : '🏆 ' . __('Activar Reconocimiento') }}
                                                     </button>
                                                 @endif
                                                 <button type="button"

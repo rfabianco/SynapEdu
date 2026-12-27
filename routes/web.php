@@ -55,6 +55,84 @@ Route::middleware(['auth', 'institution.active'])->group(function () {
 
         Route::view('profile', 'profile')
             ->name('profile');
+
+        Route::view('my-reports', 'student.reports')
+            ->name('student.reports');
+
+        Route::get('my-reports/{attemptId}/report', function ($attemptId) {
+            $user = auth()->user();
+            $isStaff = $user->hasRole(['super_admin', 'admin', 'teacher', 'manager']);
+            $attempt = \App\Models\QuizAttempt::with([
+                'user',
+                'quiz.activity.section.course.institution',
+                'quiz.questions',
+                'answers',
+            ])->where('status', 'finished')->findOrFail($attemptId);
+
+            if (!$isStaff && (int) $attempt->user_id !== (int) $user->id) {
+                abort(403);
+            }
+            if ($isStaff && !$user->isSoftwareOwner()) {
+                $instId = $attempt->quiz?->activity?->section?->course?->institution_id ?? $attempt->user?->institution_id;
+                if ((int) $instId !== (int) $user->institution_id) {
+                    abort(403);
+                }
+            }
+
+            $course = $attempt->quiz?->activity?->section?->course;
+            $institution = $course?->institution ?? $attempt->institution ?? $attempt->user?->institution;
+
+            return view('student.report-print', [
+                'attempt'        => $attempt,
+                'course'         => $course ?? (object) ['fullname' => $attempt->resolvedCourseName()],
+                'institution'    => $institution,
+                'quizTitle'      => $attempt->resolvedQuizTitle(),
+                'maxPts'         => $attempt->maxPossiblePoints(),
+                'percentage'     => $attempt->scorePercentage(),
+                'isExcellent'    => $attempt->isExcellentPerformance(90.0),
+                'showScore'      => $attempt->resolvedShowScore($isStaff),
+                'totalQuestions' => $attempt->resolvedTotalQuestions(),
+                'correctCount'   => $attempt->resolvedCorrectCount(),
+            ]);
+        })->name('student.reports.download');
+
+        Route::get('my-reports/{attemptId}/recognition', function ($attemptId) {
+            $user = auth()->user();
+            $isStaff = $user->hasRole(['super_admin', 'admin', 'teacher', 'manager']);
+            $attempt = \App\Models\QuizAttempt::with([
+                'user',
+                'quiz.activity.section.course.institution',
+                'quiz.questions',
+            ])->where('status', 'finished')->findOrFail($attemptId);
+
+            if (!$isStaff && (int) $attempt->user_id !== (int) $user->id) {
+                abort(403);
+            }
+            if ($isStaff && !$user->isSoftwareOwner()) {
+                $instId = $attempt->quiz?->activity?->section?->course?->institution_id ?? $attempt->user?->institution_id;
+                if ((int) $instId !== (int) $user->institution_id) {
+                    abort(403);
+                }
+            }
+            if (!$attempt->isExcellentPerformance(90.0)) {
+                abort(403);
+            }
+            if (!$isStaff && !$attempt->recognition_download_enabled) {
+                abort(403, __('El certificado aún no ha sido habilitado por el administrador.'));
+            }
+
+            $course = $attempt->quiz?->activity?->section?->course;
+            $institution = $course?->institution ?? $attempt->institution ?? $attempt->user?->institution;
+
+            return view('student.recognition-print', [
+                'attempt'     => $attempt,
+                'course'      => $course ?? (object) ['fullname' => $attempt->resolvedCourseName()],
+                'institution' => $institution,
+                'quizTitle'   => $attempt->resolvedQuizTitle(),
+                'maxPts'      => $attempt->maxPossiblePoints(),
+                'percentage'  => $attempt->scorePercentage(),
+            ]);
+        })->name('student.reports.recognition');
     });
 
     Route::view('admin/categories', 'admin.categories')

@@ -817,5 +817,22 @@
     "autorización(es)": "autorisation(s)",
     "Autorizar Retomar": "Autoriser la reprise",
     "Bloqueado (Anti-Copia)": "Bloqué (Anti-Copie)",
-    "🔓 Permiso concedido (Autorización #:count): El estudiante ya puede volver a ingresar y retomar el examen.": "🔓 Autorisation accordée (Autorisation n°:count) : l'étudiant peut reprendre l'examen."
+    "🔓 Permiso concedido (Autorización #:count): El estudiante ya puede volver a ingresar y retomar el examen.": "🔓 Autorisation accordée (Autorisation n°:count) : l'étudiant peut reprendre l'examen.",
+    "Participantes: Visible": "Participants : Visible",
+    "Participantes: Oculto": "Participants : Masqué",
+    "Calificaciones: Visible": "Notes : Visible",
+    "Calificaciones: Oculto": "Notes : Masqué",
+    "Fecha y Hora de Apertura del Examen": "Date et heure d'ouverture de l'examen",
+    "Fecha y Hora de Cierre del Examen": "Date et heure de fermeture de l'examen",
+    "Reportes y Reconocimientos": "Rapports et Reconnaissances",
+    "Descargar Reporte": "Télécharger le rapport",
+    "Descargar Reconocimiento": "Télécharger le certificat",
+    "Habilitar Reconocimiento": "Activer la reconnaissance",
+    "Reconocimiento Habilitado": "Reconnaissance activée",
+    "Banner / Imagen o GIF del Curso (Opcional)": "Bannière / Image ou GIF du cours (Optionnel)",
+    "Modo de Ajuste": "Mode d'ajustement",
+    "Proporcional (Sin recortes ni distorsión)": "Proportionnel (Sans recadrage ni distorsion)",
+    "Llenar ancho completo (Panorámico)": "Remplir toute la largeur (Panoramique)",
+    "Altura en el Aula": "Hauteur dans la classe",
+    "Ancho Máximo": "Largeur maximale"
 }

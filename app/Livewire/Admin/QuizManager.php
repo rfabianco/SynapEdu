@@ -838,11 +838,18 @@ class QuizManager extends Component
     {
         $activity = $this->findScopedActivity($activityId);
         if ($activity->actable) {
+            // Preservar snapshot histórico de reportes y reconocimientos antes de eliminar el examen
+            \App\Models\QuizAttempt::with(['user', 'quiz.activity.section.course', 'quiz.questions', 'answers'])
+                ->where('quiz_id', $activity->actable_id)
+                ->where('status', 'finished')
+                ->get()
+                ->each(fn($att) => $att->update($att->buildHistoricalSnapshotData()));
+
             $activity->actable->delete();
         }
         $activity->delete();
         $this->loadQuizzes();
-        session()->flash('success', 'Cuestionario eliminado.');
+        session()->flash('success', 'Cuestionario eliminado (los reportes y reconocimientos históricos de los estudiantes se conservan intactos).');
     }
 
     public function goBack()

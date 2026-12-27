@@ -20,11 +20,16 @@ class Course extends Model
         'slug',
         'summary',
         'cover_image',
+        'cover_fit',
+        'cover_height',
+        'cover_width',
         'format',
         'start_date',
         'end_date',
         'enrollment_key',
         'is_published',
+        'show_participants_to_students',
+        'show_grades_to_students',
     ];
 
     public function institution(): BelongsTo
@@ -38,6 +43,8 @@ class Course extends Model
             'start_date' => 'datetime',
             'end_date' => 'datetime',
             'is_published' => 'boolean',
+            'show_participants_to_students' => 'boolean',
+            'show_grades_to_students' => 'boolean',
         ];
     }
 

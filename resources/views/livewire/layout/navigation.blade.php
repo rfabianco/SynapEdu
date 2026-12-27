@@ -101,6 +101,12 @@ new class extends Component
                         <span class="text-base shrink-0">🏠</span>
                         <span x-show="!sidebarCollapsed" class="truncate">{{ __('Área Personal') }}</span>
                     </a>
+
+                    <a href="{{ route('student.reports') }}" wire:navigate title="{{ __('Reportes y Reconocimientos') }}"
+                       class="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold transition border-l-4 {{ request()->routeIs('student.reports*') ? 'bg-slate-800 text-amber-300 border-amber-400 font-bold' : 'border-transparent text-slate-300 hover:bg-slate-800/60 hover:text-white' }}">
+                        <span class="text-base shrink-0">🏆</span>
+                        <span x-show="!sidebarCollapsed" class="truncate">{{ __('Reportes y Reconocimientos') }}</span>
+                    </a>
                 @else
                     <div class="mx-3 my-2 px-3 py-2 rounded-xl bg-rose-600/90 text-[11px] font-extrabold text-white">
                         🔒 <span x-show="!sidebarCollapsed">{{ __('Examen en Progreso — Navegación bloqueada') }}</span>
@@ -292,6 +298,9 @@ new class extends Component
                             <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
                                 {{ __('Área Personal') }}
                             </x-nav-link>
+                            <x-nav-link :href="route('student.reports')" :active="request()->routeIs('student.reports*')" wire:navigate>
+                                🏆 {{ __('Reportes y Reconocimientos') }}
+                            </x-nav-link>
                         @else
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-xs font-extrabold text-rose-700">
                                 🔒 {{ __('Examen en Progreso — Navegación bloqueada') }}
@@ -432,6 +441,7 @@ new class extends Component
             <div class="pt-2 pb-3 space-y-1">
                 @if(!$isStudentInQuiz)
                     <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>{{ __('Área Personal') }}</x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('student.reports')" :active="request()->routeIs('student.reports*')" wire:navigate>🏆 {{ __('Reportes y Reconocimientos') }}</x-responsive-nav-link>
                 @endif
                 @if(auth()->user()->isSoftwareOwner())
                     <x-responsive-nav-link :href="route('admin.institutions')" :active="request()->routeIs('admin.institutions')" wire:navigate>🏢 {{ __('Instituciones & Pagos') }}</x-responsive-nav-link>

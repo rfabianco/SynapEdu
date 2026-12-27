@@ -205,25 +205,60 @@
                         <textarea wire:model="summary" rows="3" placeholder="Objetivos y temario general del curso..." class="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></textarea>
                     </div>
 
-                    <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 dark:bg-gray-700/40 dark:border-gray-600 space-y-2">
+                    <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 dark:bg-gray-700/40 dark:border-gray-600 space-y-3">
                         <label class="block text-xs font-bold text-indigo-900 dark:text-indigo-200">
-                            🖼️ Icono / Imagen o GIF del Curso (Opcional)
+                            🖼️ {{ __('Banner / Imagen o GIF del Curso (Opcional)') }}
                         </label>
                         <input type="file" wire:model="courseIconUpload" accept="image/jpeg,image/png,image/gif,image/webp"
                             class="block w-full text-xs text-gray-600 file:mr-4 file:py-1.5 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
                         <div wire:loading wire:target="courseIconUpload" class="text-[11px] font-bold text-indigo-700">
-                            ⏳ Subiendo imagen...
+                            ⏳ {{ __('Subiendo imagen...') }}
                         </div>
                         @error('courseIconUpload') <span class="text-xs text-red-500 block">{{ $message }}</span> @enderror
-                        @if($courseIconUpload)
-                            <div class="pt-1 flex items-center gap-3">
-                                <img src="{{ $courseIconUpload->temporaryUrl() }}" class="h-14 w-14 rounded-xl object-cover border border-indigo-300 shadow-sm">
-                                <span class="text-[11px] text-emerald-700 font-bold">✅ Vista previa del icono (mantiene calidad y animación GIF)</span>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                            <div>
+                                <label class="block text-[11px] font-bold text-indigo-900 dark:text-indigo-200 mb-1">📐 {{ __('Modo de Ajuste') }}</label>
+                                <select wire:model.live="cover_fit" class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                    <option value="contain">{{ __('Proporcional (Sin recortes ni distorsión)') }}</option>
+                                    <option value="cover">{{ __('Llenar ancho completo (Panorámico)') }}</option>
+                                </select>
                             </div>
-                        @elseif($existingCoverImage)
-                            <div class="pt-1 flex items-center gap-3">
-                                <img src="{{ $existingCoverImage }}" class="h-14 w-14 rounded-xl object-cover border border-gray-300 shadow-sm">
-                                <span class="text-[11px] text-gray-500 font-semibold">Imagen actual del curso (sube otra para reemplazarla)</span>
+                            <div>
+                                <label class="block text-[11px] font-bold text-indigo-900 dark:text-indigo-200 mb-1">↕️ {{ __('Altura en el Aula') }}</label>
+                                <select wire:model.live="cover_height" class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                    <option value="160px">{{ __('Compacto (160px)') }}</option>
+                                    <option value="240px">{{ __('Mediano (240px)') }}</option>
+                                    <option value="320px">{{ __('Grande (320px)') }}</option>
+                                    <option value="420px">{{ __('Extra Grande (420px)') }}</option>
+                                    <option value="auto">{{ __('Original (Automático)') }}</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-indigo-900 dark:text-indigo-200 mb-1">↔️ {{ __('Ancho Máximo') }}</label>
+                                <select wire:model.live="cover_width" class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                    <option value="100%">{{ __('Ancho completo (100%)') }}</option>
+                                    <option value="80%">80%</option>
+                                    <option value="60%">60%</option>
+                                    <option value="600px">600px</option>
+                                    <option value="400px">400px</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        @php
+                            $previewSrc = $courseIconUpload ? $courseIconUpload->temporaryUrl() : $existingCoverImage;
+                        @endphp
+                        @if($previewSrc)
+                            <div class="pt-1 space-y-1.5">
+                                <span class="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold block">
+                                    👁️ {{ __('Vista previa en el Aula (mantiene proporción y animación GIF):') }}
+                                </span>
+                                <div class="relative w-full rounded-xl bg-slate-100 dark:bg-slate-900 border border-indigo-200 overflow-hidden flex items-center justify-center p-2">
+                                    <img src="{{ $previewSrc }}" alt="Preview"
+                                        class="{{ $cover_fit === 'cover' ? 'w-full object-cover' : 'w-auto max-w-full object-contain' }} rounded-lg block"
+                                        style="max-width: {{ $cover_width }}; {{ $cover_height === 'auto' ? '' : ($cover_fit === 'cover' ? 'height:' . $cover_height . ';' : 'max-height:' . $cover_height . ';') }}">
+                                </div>
                             </div>
                         @endif
                     </div>

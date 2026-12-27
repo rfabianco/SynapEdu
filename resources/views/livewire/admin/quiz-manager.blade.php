@@ -361,6 +361,26 @@
                         </div>
                     </div>
 
+                    {{-- Fecha y Hora de Apertura y Cierre del Examen --}}
+                    <div class="pt-3 border-t border-amber-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                                📅 {{ __('Fecha y Hora de Apertura del Examen') }}
+                            </label>
+                            <input type="datetime-local" wire:model="timeOpen"
+                                class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-semibold dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                            <p class="mt-1 text-[11px] text-gray-500">{{ __('Opcional: define desde cuándo pueden ingresar los estudiantes.') }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                                ⏰ {{ __('Fecha y Hora de Cierre del Examen') }}
+                            </label>
+                            <input type="datetime-local" wire:model="timeClose"
+                                class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-semibold dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                            <p class="mt-1 text-[11px] text-gray-500">{{ __('Opcional: define hasta cuándo estará habilitado el examen.') }}</p>
+                        </div>
+                    </div>
+
                     <!-- Configuración de Examen de Pago -->
                     <div class="pt-3 border-t border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>

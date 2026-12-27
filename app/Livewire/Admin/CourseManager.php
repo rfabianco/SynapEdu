@@ -33,6 +33,9 @@ class CourseManager extends Component
     public string $enrollment_key = '';
     public bool $is_published = true;
     public $courseIconUpload = null;
+    public string $cover_fit = 'contain';
+    public string $cover_height = '240px';
+    public string $cover_width = '100%';
 
     // Formulario de creación rápida de categoría
     public bool $showCategoryModal = false;
@@ -85,6 +88,9 @@ class CourseManager extends Component
         $this->reset(['editingCourseId', 'existingCoverImage', 'fullname', 'shortname', 'summary', 'enrollment_key', 'courseIconUpload']);
         $this->format = 'topics';
         $this->is_published = true;
+        $this->cover_fit = 'contain';
+        $this->cover_height = '240px';
+        $this->cover_width = '100%';
         $this->showCreateModal = true;
     }
 
@@ -104,6 +110,9 @@ class CourseManager extends Component
         $this->format = $course->format ?: 'topics';
         $this->enrollment_key = $course->enrollment_key ?? '';
         $this->is_published = (bool) $course->is_published;
+        $this->cover_fit = in_array($course->cover_fit, ['contain', 'cover'], true) ? $course->cover_fit : 'contain';
+        $this->cover_height = $course->cover_height ?: '240px';
+        $this->cover_width = $course->cover_width ?: '100%';
         $this->courseIconUpload = null;
         $this->resetErrorBag();
         $this->showCreateModal = true;
@@ -198,6 +207,9 @@ class CourseManager extends Component
                 'category_id'    => $this->category_id,
                 'summary'        => $this->summary,
                 'cover_image'    => $coverImagePath,
+                'cover_fit'      => in_array($this->cover_fit, ['contain', 'cover'], true) ? $this->cover_fit : 'contain',
+                'cover_height'   => preg_match('/^(auto|\d{2,4}(px|%|vh))$/i', trim($this->cover_height)) ? trim($this->cover_height) : '240px',
+                'cover_width'    => preg_match('/^(auto|\d{2,4}(px|%|vw))$/i', trim($this->cover_width)) ? trim($this->cover_width) : '100%',
                 'format'         => $this->format,
                 'enrollment_key' => $this->enrollment_key ?: null,
                 'is_published'   => $this->is_published,
@@ -225,6 +237,9 @@ class CourseManager extends Component
             'category_id' => $this->category_id,
             'summary' => $this->summary,
             'cover_image' => $coverImagePath,
+            'cover_fit' => in_array($this->cover_fit, ['contain', 'cover'], true) ? $this->cover_fit : 'contain',
+            'cover_height' => preg_match('/^(auto|\d{2,4}(px|%|vh))$/i', trim($this->cover_height)) ? trim($this->cover_height) : '240px',
+            'cover_width' => preg_match('/^(auto|\d{2,4}(px|%|vw))$/i', trim($this->cover_width)) ? trim($this->cover_width) : '100%',
             'format' => $this->format,
             'start_date' => $this->start_date ? $this->start_date : now(),
             'end_date' => $this->end_date ? $this->end_date : null,
@@ -255,11 +270,29 @@ class CourseManager extends Component
     {
         $this->ensureStaff();
         $user = Auth::user();
-        $course = Course::when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
+        $course = Course::with('sections.activities')
+            ->when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
             ->findOrFail($courseId);
+
+        // Preservar snapshot histórico de reportes y reconocimientos antes de eliminar el curso
+        $quizIds = $course->sections
+            ->flatMap(fn($s) => $s->activities)
+            ->where('type', 'quiz')
+            ->pluck('actable_id')
+            ->filter()
+            ->values();
+
+        if ($quizIds->isNotEmpty()) {
+            \App\Models\QuizAttempt::with(['user', 'quiz.activity.section.course', 'quiz.questions', 'answers'])
+                ->whereIn('quiz_id', $quizIds)
+                ->where('status', 'finished')
+                ->get()
+                ->each(fn($att) => $att->update($att->buildHistoricalSnapshotData()));
+        }
+
         $course->delete();
         $this->loadData();
-        session()->flash('success', "Curso eliminado correctamente.");
+        session()->flash('success', "Curso eliminado correctamente (los reportes y reconocimientos históricos se conservan intactos).");
     }
 
     public function render()

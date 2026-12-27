@@ -705,6 +705,27 @@ class QuizTake extends Component
     }
 
     /**
+     * Habilitar o deshabilitar la descarga del Certificado de Reconocimiento por Excelencia
+     * (el Admin lo activa una vez el estudiante haya sido felicitado en público).
+     */
+    public function toggleRecognitionDownload(int $attemptId)
+    {
+        if (!$this->canManageQuiz()) {
+            abort(403);
+        }
+
+        $att = QuizAttempt::where('quiz_id', $this->quiz->id)->findOrFail($attemptId);
+        $att->update([
+            'recognition_download_enabled' => !$att->recognition_download_enabled,
+        ]);
+
+        $msg = $att->recognition_download_enabled
+            ? __('🏆 Descarga de Certificado de Reconocimiento HABILITADA para el estudiante.')
+            : __('🔒 Descarga de Certificado de Reconocimiento DESHABILITADA.');
+        session()->flash('status', $msg);
+    }
+
+    /**
      * El estudiante confirma que leyó el mensaje informativo al reingresar al examen.
      */
     public function acknowledgeExpulsionNotice()
@@ -1260,11 +1281,14 @@ class QuizTake extends Component
             $totalScore += (float) $eval['score'];
         }
 
-        $this->attempt->update([
+        $this->attempt->load(['user', 'quiz.activity.section.course', 'quiz.questions', 'answers']);
+        $snapshot = $this->attempt->buildHistoricalSnapshotData();
+
+        $this->attempt->update(array_merge($snapshot, [
             'status'      => 'finished',
             'finished_at' => now(),
             'total_score' => $totalScore,
-        ]);
+        ]));
 
         $this->score = $totalScore;
         $this->isFinished = true;

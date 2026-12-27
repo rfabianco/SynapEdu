@@ -1,88 +1,30 @@
 <div class="space-y-6">
-    @php
-        $courseInst = $course->institution ?? auth()->user()?->institution;
-    @endphp
-    @if($courseInst)
-        @php
-            $cRawBg     = $courseInst->banner_bg_color ?: '#312e81';
-            $cRawAccent = $courseInst->banner_accent_color ?: '#7c3aed';
-            $cRawText   = $courseInst->banner_text_color ?: '#ffffff';
-            $cBgColor     = preg_match('/^#[0-9A-Fa-f]{6}$/', $cRawBg) ? $cRawBg : '#312e81';
-            $cAccentColor = preg_match('/^#[0-9A-Fa-f]{6}$/', $cRawAccent) ? $cRawAccent : '#7c3aed';
-            $cTextColor   = preg_match('/^#[0-9A-Fa-f]{6}$/', $cRawText) ? $cRawText : '#ffffff';
-            $cStyle       = $courseInst->banner_style ?: 'gradient_custom';
-            $cBannerCss = match($cStyle) {
-                'solid_custom'    => "background-color: {$cBgColor}; color: {$cTextColor}; border: 3px solid {$cAccentColor};",
-                'glass_modern'    => "background: linear-gradient(135deg, {$cBgColor}ee 0%, {$cAccentColor}cc 100%); color: {$cTextColor}; border: 2px solid rgba(255,255,255,0.35);",
-                'minimal_outline' => "background-color: {$cBgColor}; color: {$cTextColor}; border-left: 10px solid {$cAccentColor};",
-                'dark_executive'  => "background: linear-gradient(135deg, #0f172a 0%, {$cBgColor} 60%, {$cAccentColor} 100%); color: {$cTextColor};",
-                default           => "background: linear-gradient(135deg, {$cBgColor} 0%, {$cAccentColor} 100%); color: {$cTextColor};",
-            };
-            $cGallery = [];
-            if ($courseInst->banner_media_type !== 'none') {
-                if (!empty($courseInst->banner_items) && is_array($courseInst->banner_items)) {
-                    $cGallery = $courseInst->banner_items;
-                } elseif (!empty($courseInst->banner_media_path)) {
-                    $cGallery = [['type' => $courseInst->banner_media_type ?: 'image', 'url' => $courseInst->banner_media_path]];
+    <!-- Banner de Cabecera del Curso con Imagen Extendida -->
+    <div class="overflow-hidden rounded-2xl bg-white shadow-sm border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
+        @if($course->cover_image)
+            @php
+                $cvFit    = in_array($course->cover_fit, ['contain', 'cover'], true) ? $course->cover_fit : 'contain';
+                $cvHeight = preg_match('/^(auto|\d{2,4}(px|%|vh))$/i', trim((string) ($course->cover_height ?: '240px'))) ? trim((string) ($course->cover_height ?: '240px')) : '240px';
+                $cvWidth  = preg_match('/^(auto|\d{2,4}(px|%|vw))$/i', trim((string) ($course->cover_width ?: '100%'))) ? trim((string) ($course->cover_width ?: '100%')) : '100%';
+                $cvStyle  = 'max-width: min(100%, ' . $cvWidth . ');';
+                if (strtolower($cvHeight) !== 'auto') {
+                    $cvStyle .= $cvFit === 'cover' ? (' height: ' . $cvHeight . ';') : (' max-height: ' . $cvHeight . ';');
                 }
-            }
-            $cWidth = preg_match('/^(auto|\d{1,4}(px|%|vw))$/i', trim((string) ($courseInst->banner_media_width ?: '100%'))) ? trim((string) ($courseInst->banner_media_width ?: '100%')) : '100%';
-            $cHeight = preg_match('/^(auto|\d{1,4}(px|%|vh))$/i', trim((string) ($courseInst->banner_media_height ?: '220px'))) ? trim((string) ($courseInst->banner_media_height ?: '220px')) : '220px';
-            $cAutoH = (strtolower($cHeight) === 'auto');
-        @endphp
-        <!-- Banner Institucional en el Curso -->
-        <div class="relative overflow-hidden rounded-2xl shadow-lg p-5 sm:p-6 space-y-4" style="{{ $cBannerCss }}">
-            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-center gap-4">
-                    @if($courseInst->show_logo_in_banner && $courseInst->logo_path)
-                        <div class="bg-white keep-light p-2 rounded-2xl shadow shrink-0">
-                            <img src="{{ $courseInst->logo_path }}" alt="Logo {{ $courseInst->name }}"
-                                class="h-12 sm:h-14 w-auto max-w-[160px] object-contain rounded-xl" decoding="sync">
-                        </div>
-                    @endif
-                    <div>
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-0.5 text-xs font-bold backdrop-blur-md">
-                            🏫 {{ $courseInst->name }} ({{ $courseInst->code }})
-                        </span>
-                        @if(filled($courseInst->banner_title))
-                            <h2 class="mt-1.5 text-xl sm:text-2xl font-extrabold tracking-tight" style="color: {{ $cTextColor }};">
-                                {{ $courseInst->banner_title }}
-                            </h2>
-                        @endif
-                        @if(filled($courseInst->banner_subtitle))
-                            <p class="mt-1 text-xs sm:text-sm opacity-90 max-w-3xl" style="color: {{ $cTextColor }};">
-                                {{ $courseInst->banner_subtitle }}
-                            </p>
-                        @endif
-                    </div>
-                </div>
+            @endphp
+            <div class="relative w-full bg-slate-50 dark:bg-slate-900 border-b border-gray-200 dark:border-gray-700 overflow-hidden flex items-center justify-center {{ $cvFit === 'cover' ? '' : 'py-3 px-4' }}">
+                @if($cvFit === 'contain')
+                    <img src="{{ $course->cover_image }}" alt="" aria-hidden="true"
+                        class="pointer-events-none select-none absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-20">
+                @endif
+                <img src="{{ $course->cover_image }}" alt="{{ $course->fullname }}"
+                    class="relative z-10 {{ $cvFit === 'cover' ? 'w-full object-cover' : 'w-auto max-w-full object-contain rounded-xl' }} block"
+                    style="{{ $cvStyle }}" decoding="sync">
             </div>
-            @if(count($cGallery) > 0)
-                @php $cFirst = $cGallery[0]; @endphp
-                <div class="relative z-10 flex justify-center">
-                    <div class="rounded-2xl overflow-hidden shadow-xl bg-black/20 flex items-center justify-center"
-                         style="width: fit-content; max-width: min(100%, {{ $cWidth }}); height: auto; border: 2px solid rgba(255,255,255,0.25);">
-                        @if(($cFirst['type'] ?? 'image') === 'video')
-                            <video src="{{ $cFirst['url'] ?? '' }}" controls autoplay muted loop playsinline
-                                class="max-w-full object-contain block" style="{{ $cAutoH ? '' : 'max-height:' . $cHeight . ';' }}"></video>
-                        @else
-                            <img src="{{ $cFirst['url'] ?? '' }}" alt="Banner {{ $courseInst->name }}" decoding="sync"
-                                class="w-auto h-auto max-w-full object-contain block" style="{{ $cAutoH ? '' : 'max-height:' . $cHeight . ';' }}">
-                        @endif
-                    </div>
-                </div>
-            @endif
-        </div>
-    @endif
+        @endif
 
-    <!-- Banner de Cabecera del Curso -->
-    <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
+        <div class="p-6">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div class="flex items-start gap-4">
-                @if($course->cover_image)
-                    <img src="{{ $course->cover_image }}" alt="{{ $course->fullname }}"
-                        class="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border border-gray-200 dark:border-gray-700 shrink-0 shadow-md" decoding="sync">
-                @endif
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
@@ -90,7 +32,7 @@
                         </span>
                         <span class="text-xs text-gray-400 font-mono">{{ $course->shortname }}</span>
                         @if($course->is_published)
-                            <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Visible</span>
+                            <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">{{ __('Visible') }}</span>
                         @endif
                     </div>
 
@@ -106,20 +48,38 @@
             <!-- Botones de Acción y Modo Edición Moodle -->
             <div class="flex flex-col items-start md:items-end gap-3">
                 @if($canEdit)
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center justify-end gap-2">
                         <button
                             wire:click="toggleCourseVisibility"
                             class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm border transition
                             {{ $course->is_published
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                                 : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100' }}">
-                            <span>{{ $course->is_published ? '👁️ Visible para Estudiantes' : '🙈 Oculto para Estudiantes' }}</span>
+                            <span>{{ $course->is_published ? '👁️ ' . __('Visible para Estudiantes') : '🙈 ' . __('Oculto para Estudiantes') }}</span>
+                        </button>
+                        <button
+                            wire:click="toggleParticipantsVisibility"
+                            title="{{ __('Mostrar u ocultar pestaña Participantes a estudiantes') }}"
+                            class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold shadow-sm border transition
+                            {{ $course->show_participants_to_students
+                                ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
+                                : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200' }}">
+                            <span>👥 {{ $course->show_participants_to_students ? __('Participantes: Visible') : __('Participantes: Oculto') }}</span>
+                        </button>
+                        <button
+                            wire:click="toggleGradesVisibility"
+                            title="{{ __('Mostrar u ocultar pestaña Calificaciones a estudiantes') }}"
+                            class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold shadow-sm border transition
+                            {{ $course->show_grades_to_students
+                                ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
+                                : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200' }}">
+                            <span>📊 {{ $course->show_grades_to_students ? __('Calificaciones: Visible') : __('Calificaciones: Oculto') }}</span>
                         </button>
                         <button 
                             wire:click="toggleEditing" 
                             class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition
                             {{ $isEditing ? 'bg-amber-500 text-white hover:bg-amber-600' : 'bg-gray-900 text-white hover:bg-gray-800 dark:bg-gray-100 dark:text-gray-900' }}">
-                            <span>{{ $isEditing ? '🔒 Desactivar Edición' : '✏️ Activar Edición' }}</span>
+                            <span>{{ $isEditing ? '🔒 ' . __('Desactivar Edición') : '✏️ ' . __('Activar Edición') }}</span>
                         </button>
                     </div>
                 @endif
@@ -127,7 +87,7 @@
                 <!-- Barra de Progreso del Alumno -->
                 <div class="w-full md:w-56 rounded-xl bg-gray-50 p-3 border border-gray-100 dark:bg-gray-900/50 dark:border-gray-700">
                     <div class="flex items-center justify-between text-xs font-semibold">
-                        <span class="text-gray-700 dark:text-gray-300">Progreso</span>
+                        <span class="text-gray-700 dark:text-gray-300">{{ __('Progreso') }}</span>
                         <span class="text-indigo-600 dark:text-indigo-400">{{ $progressPercentage }}%</span>
                     </div>
                     <div class="mt-1.5 h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700">
@@ -142,18 +102,23 @@
             <button 
                 wire:click="setTab('course')"
                 class="pb-3 border-b-2 transition {{ $activeTab === 'course' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
-                📖 Curso
+                📖 {{ __('Curso') }}
             </button>
-            <button 
-                wire:click="setTab('participants')"
-                class="pb-3 border-b-2 transition {{ $activeTab === 'participants' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
-                👥 Participantes ({{ $course->enrollments->count() }})
-            </button>
-            <button 
-                wire:click="setTab('grades')"
-                class="pb-3 border-b-2 transition {{ $activeTab === 'grades' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
-                📊 Calificaciones
-            </button>
+            @if($canEdit || $course->show_participants_to_students)
+                <button 
+                    wire:click="setTab('participants')"
+                    class="pb-3 border-b-2 transition {{ $activeTab === 'participants' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
+                    👥 {{ __('Participantes') }} ({{ $course->enrollments->count() }})
+                </button>
+            @endif
+            @if($canEdit || $course->show_grades_to_students)
+                <button 
+                    wire:click="setTab('grades')"
+                    class="pb-3 border-b-2 transition {{ $activeTab === 'grades' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
+                    📊 {{ __('Calificaciones') }}
+                </button>
+            @endif
+        </div>
         </div>
     </div>
 
