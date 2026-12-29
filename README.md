@@ -1,59 +1,182 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🎓 SynapEdu — Plataforma LMS Multi-Institución y Evaluaciones Seguras
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**SynapEdu** es una plataforma educativa (**LMS — Learning Management System**) moderna y multi-institución desarrollada con **Laravel 13**, **Livewire 3**, **Alpine.js**, **Tailwind CSS** y **PostgreSQL 16** sobre **Docker**.
 
-## About Laravel
+Está diseñada para colegios, academias, institutos de idiomas y centros de formación que necesitan administrar aulas virtuales, aplicar exámenes en línea de alta seguridad (con protección Anti-Copia, Anti-Traducción y Anti-IA), gestionar pagos de evaluaciones, emitir reportes oficiales y otorgar certificados de reconocimiento académico.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## ✨ Características Principales
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 🏢 Arquitectura Multi-Institución (SaaS)
+- **Aislamiento completo por institución:** cada institución cuenta con sus propios usuarios, cursos, exámenes, pagos, reportes y carpeta independiente de archivos (`storage/app/public/institutions/`).
+- **Control de suscripciones y pagos mensuales:** el Super Administrador gestiona altas, vencimientos, suspensión automática de servicio y exportación de respaldo de datos por institución.
+- **Personalización del Área Personal:** logo institucional, colores, estilos de banner, galería en modo Banner Principal, Carrusel, Cuadrícula o Collage (imágenes, GIFs animados y videos en bucle sin controles).
 
-## Learning Laravel
+### 📚 Aulas Virtuales, Cursos y Recursos
+- **Administración de Categorías y Cursos:** imagen, GIF o video de portada configurable (ajuste proporcional/panorámico, alto y ancho) con vista previa en vivo.
+- **Control de visibilidad granular:** el administrador puede publicar/ocultar cursos para estudiantes y decidir individualmente si mostrar u ocultar las pestañas **Participantes** y **Calificaciones**.
+- **Actividades del aula:** Cuestionarios/Exámenes, Tareas (con soporte de video de apoyo YouTube/Vimeo/MP4) y Foros de discusión.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### 📝 Motor Avanzado de Exámenes (10 Tipos de Preguntas)
+- **10 tipos compatibles con Moodle:** Opción Múltiple (una o varias respuestas, con imagen opcional por alternativa), Verdadero/Falso, Respuesta Corta, Numérica, Calculada, Emparejamiento flexible (N preguntas y M opciones), Cloze/Huecos con asistente visual, Emparejamiento Aleatorio, Ensayo y Descripción/Lectura.
+- **Modo KET (A2):** conserva la imagen/GIF e instrucciones en el editor Summernote y las opciones de respuesta entre preguntas, cambiando solo la pregunta específica.
+- **Estructura por partes secuenciales y navegación 1 a 1:** el estudiante visualiza una pregunta a la vez con numeración continua a través de todas las partes (`Ir a pregunta: 1, 2, 3...`).
+- **Videos de orientación en modo estricto:** opción para requerir ver el video completo (1 sola reproducción, sin adelantar/retroceder y se cierra automáticamente al finalizar para habilitar las preguntas).
+- **Aleatorización configurable:** permite aleatorizar orden de preguntas, orden de respuestas (global o por pregunta individual) o ambos.
+- **Horarios de apertura y cierre + temporizador en vivo.**
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 🛡️ Seguridad Anti-Copia, Anti-IA y Control de Contingencias
+- **Blindaje durante el examen:** bloquea copiado, clic derecho, traducción automática del navegador y detecta cambio de pestaña/ventana o salida al Área Personal, bloqueando el intento automáticamente.
+- **Control de intentos y auditoría:** el administrador puede **Autorizar Retomar** (llevando conteo acumulado de infracciones y autorizaciones) o **Borrar Intento con Justificación** (falla de internet o energía).
+- **Autenticación de 2 Factores (2FA)** y permisos estrictos (solo administradores pueden eliminar cuentas).
 
-## Laravel Sponsors
+### 🏆 Reportes Oficiales y Certificados de Reconocimiento
+- Al finalizar el examen no se exponen preguntas ni respuestas al estudiante; en su lugar puede descargar su **Reporte Oficial (PDF / Impresión)**.
+- **Reconocimiento por Excelencia (≥ 90%):** muestra un mensaje especial informando que recibirá reconocimiento en público; el administrador habilita la descarga del **Certificado de Reconocimiento** una vez realizada la felicitación.
+- **Historial permanente:** el menú **🏆 Reportes y Reconocimientos** conserva reportes y certificados incluso si el curso se oculta o si se elimina un examen o curso.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 👥 Gestión de Usuarios, Idiomas y Apariencia
+- **Estudiantes sin correo obligatorio:** acceso por `username` o email, creación individual o **carga masiva por CSV** con generación automática de contraseñas y descarga inmediata de Excel (`.xls`), envío de credenciales por correo y restablecimiento de contraseña desde administración.
+- **Foto de perfil o Avatar personalizable** para estudiantes y administradores.
+- **Multi-idioma global:** Español, English (US), Français, Português, Deutsch e Italiano (configurado por el administrador y aplicado a toda la plataforma).
+- **Tema Claro / Oscuro / Sistema** y diseño de menú intercambiable (**Barra Superior** o **Sidebar Lateral** estilo AdminLTE).
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## 📋 Requisitos Previos
 
-## Contributing
+Para descargar y probar **SynapEdu** en cualquier PC (Windows, Linux o macOS) necesitas únicamente:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. **Git** — [https://git-scm.com/downloads](https://git-scm.com/downloads)
+2. **Docker Desktop** (con **WSL 2** habilitado en Windows) — [https://www.docker.com/products/docker-desktop/](https://www.docker.com/products/docker-desktop/)
+   - En Linux: Docker Engine + Docker Compose v2.
+3. Puertos locales libres: **`8080`** (aplicación web) y **`5433`** (PostgreSQL).
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 🚀 Instalación y Prueba en Cualquier PC (Paso a Paso)
 
-## Security Vulnerabilities
+### 1. Clonar el repositorio
+Abre una terminal (**PowerShell** en Windows, o Terminal en Linux/macOS) y ejecuta:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+git clone https://github.com/rfabianco/SynapEdu.git
+cd SynapEdu
+```
 
-## License
+### 2. Crear el archivo de variables de entorno (`.env`)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+**En Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
+
+**En Linux / macOS:**
+```bash
+cp .env.example .env
+```
+
+Abre el archivo `.env` y verifica que tenga la configuración de Docker y PostgreSQL:
+
+```env
+APP_NAME=SynapEdu
+APP_ENV=local
+APP_DEBUG=false
+APP_URL=http://localhost:8080
+
+DB_CONNECTION=pgsql
+DB_HOST=postgres
+DB_PORT=5432
+DB_DATABASE=appsacademydb
+DB_USERNAME=postgres
+DB_PASSWORD=110378
+```
+
+### 3. Construir y levantar los contenedores con Docker
+
+```bash
+docker compose up -d --build
+```
+
+> La primera vez descargará las imágenes de PHP, Nginx y PostgreSQL 16 (puede tardar 2 a 4 minutos según tu conexión).
+
+Verifica que los 3 contenedores (`appsquiz_app`, `appsquiz_nginx`, `appsquiz_postgres`) estén activos:
+
+```bash
+docker compose ps
+```
+
+### 4. Inicializar la aplicación (dependencias, clave, almacenamiento y base de datos)
+
+Ejecuta el siguiente bloque en tu terminal:
+
+**En Windows (PowerShell):**
+```powershell
+docker exec appsquiz_app sh -c "composer install --no-interaction --optimize-autoloader && php artisan key:generate --force && php artisan storage:link && php artisan migrate --force && php artisan optimize:clear && php artisan optimize && chown -R www-data:www-data storage bootstrap/cache"
+```
+
+**En Linux / macOS:**
+```bash
+docker exec appsquiz_app sh -c "composer install --no-interaction --optimize-autoloader && php artisan key:generate --force && php artisan storage:link && php artisan migrate --force && php artisan optimize:clear && php artisan optimize && chown -R www-data:www-data storage bootstrap/cache"
+```
+
+*(Opcional — solo si modificas CSS/JS y tienes Node.js 20+ instalado localmente):*
+```bash
+npm install
+npm run build
+```
+
+### 5. Abrir la aplicación en el navegador
+
+Ingresa a:
+- 👉 **[http://localhost:8080](http://localhost:8080)**
+
+---
+
+## 🔐 Acceso Inicial (Super Administrador)
+
+Las migraciones crean automáticamente el usuario **Super Administrador** para empezar a configurar instituciones, cursos y exámenes:
+
+| Campo | Valor |
+| :--- | :--- |
+| **Nombre** | Roger Fabian Ortega |
+| **Correo** | `rogercortega@gmail.com` |
+| **Usuario** | `roger.ortega` |
+| **Contraseña** | `12345678` |
+| **Rol** | Super Administrador |
+
+> ⚠️ **Recomendación de seguridad:** Cambia esta contraseña desde **Perfil** antes de publicar el sistema en un servidor de producción.
+
+---
+
+## 🛠️ Comandos Útiles de Mantenimiento
+
+### Actualizar el proyecto con los últimos cambios desde GitHub
+```bash
+git pull origin main
+docker exec appsquiz_app sh -c "php artisan migrate --force && php artisan optimize:clear && php artisan optimize && chown -R www-data:www-data storage bootstrap/cache"
+docker compose restart app
+```
+
+### Vaciar la base de datos y empezar desde cero (solo pruebas)
+```bash
+docker exec -it appsquiz_app php artisan migrate:fresh --force
+```
+*(Recrea todas las tablas limpias y vuelve a crear automáticamente al Super Administrador).*
+
+### Limpiar archivos subidos de prueba (opcional)
+```bash
+docker exec -it appsquiz_app sh -c "rm -rf storage/app/public/institutions/*"
+```
+
+### Detener los contenedores
+```bash
+docker compose down
+```
+
+### Solución rápida si aparece Error 500 tras clonar en un PC nuevo
+```bash
+docker exec appsquiz_app sh -c "php artisan key:generate --force && php artisan migrate --force && php artisan optimize:clear && php artisan optimize && chown -R www-data:www-data storage bootstrap/cache"
+docker compose restart app
+```
