@@ -76,10 +76,22 @@ new class extends Component
             </div>
 
             <!-- Panel de Usuario en Sidebar (AdminLTE style) -->
+            @php
+                $navUser = auth()->user();
+                $navPresets = \App\Models\User::avatarPresets();
+            @endphp
             <div x-show="!sidebarCollapsed" class="px-4 py-3.5 border-b border-slate-700/70 flex items-center gap-3 bg-slate-800/40 shrink-0">
-                <div class="h-9 w-9 rounded-full bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
-                </div>
+                @if($navUser->avatar_path)
+                    <img src="{{ $navUser->avatar_path }}" alt="{{ $navUser->name }}" class="h-9 w-9 rounded-full object-cover border border-sky-400 shrink-0 shadow">
+                @elseif($navUser->avatar_preset && isset($navPresets[$navUser->avatar_preset]))
+                    <div class="h-9 w-9 rounded-full bg-gradient-to-br {{ $navPresets[$navUser->avatar_preset]['bg'] }} text-white text-base flex items-center justify-center shrink-0 shadow">
+                        {{ $navPresets[$navUser->avatar_preset]['emoji'] }}
+                    </div>
+                @else
+                    <div class="h-9 w-9 rounded-full bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow">
+                        {{ strtoupper(substr($navUser->name, 0, 2)) }}
+                    </div>
+                @endif
                 <div class="min-w-0">
                     <div class="text-xs font-bold text-white truncate" x-data="{{ json_encode(['name' => auth()->user()->name]) }}" x-text="name" x-on:profile-updated.window="name = $event.detail.name"></div>
                     <div class="flex items-center gap-1.5 text-[11px] text-emerald-400 font-semibold">

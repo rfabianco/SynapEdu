@@ -1,7 +1,8 @@
 <div class="space-y-6">
     <!-- Banner de Cabecera del Curso con Imagen Extendida -->
     <div class="overflow-hidden rounded-2xl bg-white shadow-sm border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
-        @if($course->cover_image)
+        @php $coverMedia = $course->resolvedCoverMedia(); @endphp
+        @if($coverMedia)
             @php
                 $cvFit    = in_array($course->cover_fit, ['contain', 'cover'], true) ? $course->cover_fit : 'contain';
                 $cvHeight = preg_match('/^(auto|\d{2,4}(px|%|vh))$/i', trim((string) ($course->cover_height ?: '240px'))) ? trim((string) ($course->cover_height ?: '240px')) : '240px';
@@ -11,14 +12,27 @@
                     $cvStyle .= $cvFit === 'cover' ? (' height: ' . $cvHeight . ';') : (' max-height: ' . $cvHeight . ';');
                 }
             @endphp
-            <div class="relative w-full bg-slate-50 dark:bg-slate-900 border-b border-gray-200 dark:border-gray-700 overflow-hidden flex items-center justify-center {{ $cvFit === 'cover' ? '' : 'py-3 px-4' }}">
-                @if($cvFit === 'contain')
-                    <img src="{{ $course->cover_image }}" alt="" aria-hidden="true"
-                        class="pointer-events-none select-none absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-20">
+            <div class="relative w-full bg-slate-50 dark:bg-slate-900 border-b border-gray-200 dark:border-gray-700 overflow-hidden flex items-center justify-center {{ ($coverMedia['kind'] === 'image' && $cvFit === 'cover') ? '' : 'py-3 px-4' }}">
+                @if($coverMedia['kind'] === 'image')
+                    @if($cvFit === 'contain')
+                        <img src="{{ $coverMedia['src'] }}" alt="" aria-hidden="true"
+                            class="pointer-events-none select-none absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-20">
+                    @endif
+                    <img src="{{ $coverMedia['src'] }}" alt="{{ $course->fullname }}"
+                        class="relative z-10 {{ $cvFit === 'cover' ? 'w-full object-cover' : 'w-auto max-w-full object-contain rounded-xl' }} block"
+                        style="{{ $cvStyle }}" decoding="sync">
+                @elseif($coverMedia['kind'] === 'video')
+                    <video src="{{ $coverMedia['src'] }}" autoplay muted loop playsinline disablePictureInPicture
+                        class="relative z-10 pointer-events-none select-none {{ $cvFit === 'cover' ? 'w-full object-cover' : 'w-auto max-w-full object-contain rounded-xl' }} block"
+                        style="{{ $cvStyle }}"></video>
+                @else
+                    <div class="relative z-10 w-full aspect-video rounded-xl overflow-hidden bg-slate-950 shadow-md"
+                        style="max-width: min(100%, {{ $cvWidth }}); {{ strtolower($cvHeight) === 'auto' ? '' : 'max-height: ' . $cvHeight . ';' }}">
+                        <iframe src="{{ $coverMedia['src'] }}" class="w-full h-full" frameborder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen></iframe>
+                    </div>
                 @endif
-                <img src="{{ $course->cover_image }}" alt="{{ $course->fullname }}"
-                    class="relative z-10 {{ $cvFit === 'cover' ? 'w-full object-cover' : 'w-auto max-w-full object-contain rounded-xl' }} block"
-                    style="{{ $cvStyle }}" decoding="sync">
             </div>
         @endif
 

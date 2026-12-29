@@ -83,9 +83,19 @@
                         <tr class="hover:bg-gray-50/75 dark:hover:bg-gray-700/30 transition">
                             <td class="px-6 py-4 font-semibold text-gray-900 dark:text-white">
                                 <a href="{{ route('course.show', $course->id) }}" class="inline-flex items-center gap-3 hover:text-indigo-600 dark:hover:text-indigo-400">
-                                    @if($course->cover_image)
-                                        <img src="{{ $course->cover_image }}" alt="{{ $course->fullname }}"
-                                            class="h-10 w-10 rounded-xl object-cover border border-gray-200 dark:border-gray-600 shrink-0 shadow-sm" decoding="sync">
+                                    @php $rowMedia = $course->resolvedCoverMedia(); @endphp
+                                    @if($rowMedia)
+                                        @if($rowMedia['kind'] === 'image')
+                                            <img src="{{ $rowMedia['src'] }}" alt="{{ $course->fullname }}"
+                                                class="h-10 w-10 rounded-xl object-cover border border-gray-200 dark:border-gray-600 shrink-0 shadow-sm" decoding="sync">
+                                        @elseif(!empty($rowMedia['thumb']))
+                                            <img src="{{ $rowMedia['thumb'] }}" alt="{{ $course->fullname }}"
+                                                class="h-10 w-10 rounded-xl object-cover border border-gray-200 dark:border-gray-600 shrink-0 shadow-sm" decoding="sync">
+                                        @else
+                                            <div class="h-10 w-10 rounded-xl bg-indigo-900 text-white font-extrabold flex items-center justify-center text-base shrink-0 shadow-sm">
+                                                🎬
+                                            </div>
+                                        @endif
                                     @else
                                         <div class="h-10 w-10 rounded-xl bg-indigo-100 text-indigo-700 font-extrabold flex items-center justify-center text-xs shrink-0">
                                             {{ strtoupper(substr($course->shortname ?: $course->fullname, 0, 2)) }}
@@ -151,7 +161,7 @@
     <!-- Modal para Crear Nuevo Curso -->
     @if($showCreateModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm">
-            <div class="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-800 dark:border dark:border-gray-700">
+            <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-800 dark:border dark:border-gray-700">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-700">
                     <h3 class="text-xl font-bold text-gray-900 dark:text-white">
                         {{ $editingCourseId ? '✏️ Editar Curso' : 'Crear Nuevo Curso' }}
@@ -207,14 +217,32 @@
 
                     <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 dark:bg-gray-700/40 dark:border-gray-600 space-y-3">
                         <label class="block text-xs font-bold text-indigo-900 dark:text-indigo-200">
-                            🖼️ {{ __('Banner / Imagen o GIF del Curso (Opcional)') }}
+                            🖼️ {{ __('Banner / Imagen, GIF o Video del Curso (Opcional)') }}
                         </label>
-                        <input type="file" wire:model="courseIconUpload" accept="image/jpeg,image/png,image/gif,image/webp"
+                        <input type="file" wire:model="courseIconUpload" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/ogg"
                             class="block w-full text-xs text-gray-600 file:mr-4 file:py-1.5 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
                         <div wire:loading wire:target="courseIconUpload" class="text-[11px] font-bold text-indigo-700">
-                            ⏳ {{ __('Subiendo imagen...') }}
+                            ⏳ {{ __('Subiendo archivo...') }}
                         </div>
                         @error('courseIconUpload') <span class="text-xs text-red-500 block">{{ $message }}</span> @enderror
+
+                        <div class="pt-2 border-t border-indigo-200/70 space-y-2">
+                            <label class="block text-xs font-extrabold text-indigo-950 dark:text-indigo-200">
+                                🔗 {{ __('O añadir Imagen, GIF o Video de YouTube por Enlace (URL):') }}
+                            </label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <select wire:model.live="coverMediaType"
+                                    class="sm:w-44 rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-bold text-gray-800 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                    <option value="image">🖼️ {{ __('Imagen') }}</option>
+                                    <option value="gif">✨ GIF</option>
+                                    <option value="video">🎬 {{ __('Video / YouTube') }}</option>
+                                </select>
+                                <input type="url" wire:model.live.debounce.300ms="coverMediaUrl"
+                                    placeholder="{{ __('https://... (URL de imagen, .gif, .mp4 o YouTube)') }}"
+                                    class="flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                            </div>
+                            @error('coverMediaUrl') <span class="text-xs text-red-500 block">{{ $message }}</span> @enderror
+                        </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                             <div>
@@ -247,17 +275,39 @@
                         </div>
 
                         @php
-                            $previewSrc = $courseIconUpload ? $courseIconUpload->temporaryUrl() : $existingCoverImage;
+                            $previewRaw = $courseIconUpload
+                                ? $courseIconUpload->temporaryUrl()
+                                : (trim($coverMediaUrl) !== '' ? trim($coverMediaUrl) : $existingCoverImage);
+                            $previewVideo = $previewRaw ? \App\Support\HtmlMediaOptimizer::resolveVideoEmbed($previewRaw, false) : null;
+                            $previewIsUploadVideo = $courseIconUpload && str_starts_with((string) $courseIconUpload->getMimeType(), 'video/');
                         @endphp
-                        @if($previewSrc)
+                        @if($previewRaw)
                             <div class="pt-1 space-y-1.5">
-                                <span class="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold block">
-                                    👁️ {{ __('Vista previa en el Aula (mantiene proporción y animación GIF):') }}
-                                </span>
-                                <div class="relative w-full rounded-xl bg-slate-100 dark:bg-slate-900 border border-indigo-200 overflow-hidden flex items-center justify-center p-2">
-                                    <img src="{{ $previewSrc }}" alt="Preview"
-                                        class="{{ $cover_fit === 'cover' ? 'w-full object-cover' : 'w-auto max-w-full object-contain' }} rounded-lg block"
-                                        style="max-width: {{ $cover_width }}; {{ $cover_height === 'auto' ? '' : ($cover_fit === 'cover' ? 'height:' . $cover_height . ';' : 'max-height:' . $cover_height . ';') }}">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold">
+                                        👁️ {{ __('Vista previa compacta (mantiene proporción y animación GIF):') }}
+                                    </span>
+                                    <button type="button" wire:click="removeCourseCover"
+                                        class="inline-flex items-center gap-1 rounded-lg bg-red-50 border border-red-200 px-2.5 py-1 text-[11px] font-extrabold text-red-700 hover:bg-red-100 transition">
+                                        🗑️ {{ __('Eliminar imagen / GIF') }}
+                                    </button>
+                                </div>
+                                <div class="relative w-full rounded-xl bg-slate-100 dark:bg-slate-900 border border-indigo-200 overflow-hidden flex items-center justify-center p-2 max-h-40">
+                                    @if($previewIsUploadVideo || ($previewVideo && $previewVideo['kind'] === 'video'))
+                                        <video src="{{ $previewRaw }}" controls muted playsinline
+                                            class="max-h-36 w-auto max-w-full object-contain rounded-lg block"></video>
+                                    @elseif($previewVideo && $previewVideo['kind'] === 'iframe')
+                                        <div class="w-64 aspect-video rounded-lg overflow-hidden bg-slate-950">
+                                            <iframe src="{{ $previewVideo['src'] }}" class="w-full h-full" frameborder="0" allowfullscreen></iframe>
+                                        </div>
+                                    @elseif($coverMediaType === 'video' && trim($coverMediaUrl) !== '' && !$courseIconUpload)
+                                        <div class="p-3 text-center text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">
+                                            ⚠️ {{ __('Este enlace no corresponde a un video de YouTube, Vimeo o archivo .mp4/.webm. Pega el enlace directo del video (ej: https://www.youtube.com/watch?v=...).') }}
+                                        </div>
+                                    @else
+                                        <img src="{{ $previewRaw }}" alt="Preview"
+                                            class="max-h-36 w-auto max-w-full object-contain rounded-lg block">
+                                    @endif
                                 </div>
                             </div>
                         @endif

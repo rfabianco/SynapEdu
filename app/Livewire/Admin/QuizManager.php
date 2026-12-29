@@ -62,11 +62,15 @@ class QuizManager extends Component
 
     // 1. Opción Múltiple / 2. Verdadero-Falso
     public bool  $multipleAnswersAllowed = false;
+    public bool  $questionShuffleAnswers = true; // Aleatorizar respuestas por pregunta individual
+    public bool  $keepOptionsForNext = false; // Modo KET A2: conservar imagen/instrucciones y opciones de respuesta
+    public string $ketSubQuestion = '';
+    public array $optionImageUploads = [];
     public array $options = [
-        ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => ''],
-        ['id' => 'b', 'text' => '', 'is_correct' => false, 'feedback' => ''],
-        ['id' => 'c', 'text' => '', 'is_correct' => false, 'feedback' => ''],
-        ['id' => 'd', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+        ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => '', 'image' => ''],
+        ['id' => 'b', 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''],
+        ['id' => 'c', 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''],
+        ['id' => 'd', 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''],
     ];
 
     // 3. Respuesta Corta (Short Answer)
@@ -398,18 +402,26 @@ class QuizManager extends Component
 
     public function updatedQuestionType($value)
     {
+        if ($value !== 'cloze' && preg_match('/\{1:(MULTICHOICE|SHORTANSWER|NUMERICAL):[^}]+\}/i', $this->questionText)) {
+            $cleaned = preg_replace('/\s*\{1:(MULTICHOICE|SHORTANSWER|NUMERICAL):[^}]+\}\s*/i', ' ', $this->questionText);
+            $this->questionText = trim((string) $cleaned);
+            $this->dispatch('summernote-set', model: 'questionText', content: $this->questionText);
+        }
+
         if ($value === 'true_false') {
             $this->options = [
-                ['id' => 'true',  'text' => 'Verdadero', 'is_correct' => true,  'feedback' => ''],
-                ['id' => 'false', 'text' => 'Falso',     'is_correct' => false, 'feedback' => ''],
+                ['id' => 'true',  'text' => 'Verdadero', 'is_correct' => true,  'feedback' => '', 'image' => ''],
+                ['id' => 'false', 'text' => 'Falso',     'is_correct' => false, 'feedback' => '', 'image' => ''],
             ];
+            $this->optionImageUploads = [];
         } elseif ($value === 'multiple_choice') {
             $this->options = [
-                ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => ''],
-                ['id' => 'b', 'text' => '', 'is_correct' => false, 'feedback' => ''],
-                ['id' => 'c', 'text' => '', 'is_correct' => false, 'feedback' => ''],
-                ['id' => 'd', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+                ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => '', 'image' => ''],
+                ['id' => 'b', 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''],
+                ['id' => 'c', 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''],
+                ['id' => 'd', 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''],
             ];
+            $this->optionImageUploads = [];
         } elseif ($value === 'description') {
             $this->questionPoints = '0';
         }
@@ -434,7 +446,15 @@ class QuizManager extends Component
     {
         $letters = range('a', 'z');
         $nextId = $letters[count($this->options)] ?? ('opt_' . (count($this->options) + 1));
-        $this->options[] = ['id' => $nextId, 'text' => '', 'is_correct' => false, 'feedback' => ''];
+        $this->options[] = ['id' => $nextId, 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''];
+    }
+
+    public function removeMcOptionImage(int $index)
+    {
+        if (isset($this->options[$index])) {
+            $this->options[$index]['image'] = '';
+        }
+        unset($this->optionImageUploads[$index]);
     }
 
     public function addShortAnswerRow()
@@ -496,7 +516,7 @@ class QuizManager extends Component
             default       => ' {1:SHORTANSWER:=Respuesta} ',
         };
         $this->questionText .= $snippet;
-        $this->dispatch('summernote-append', snippet: $snippet);
+        $this->dispatch('summernote-append', model: 'questionText', snippet: $snippet);
     }
 
     public function saveQuestion()
@@ -521,19 +541,47 @@ class QuizManager extends Component
         $payloadOptions = [];
         $finalQuestionText = $this->questionText;
 
+        // Evitar que queden snippets Cloze residuales en preguntas que no son de tipo Cloze (ej. Ensayo)
+        if ($this->questionType !== 'cloze' && preg_match('/\{1:(MULTICHOICE|SHORTANSWER|NUMERICAL):[^}]+\}/i', $finalQuestionText)) {
+            $finalQuestionText = trim((string) preg_replace('/\s*\{1:(MULTICHOICE|SHORTANSWER|NUMERICAL):[^}]+\}\s*/i', ' ', $finalQuestionText));
+        }
+
         // Validar y estructurar según los 10 tipos de Moodle 1.9
         if ($this->questionType === 'multiple_choice' || $this->questionType === 'true_false') {
-            $filteredChoices = array_values(array_filter($this->options, fn($o) => !empty(trim($o['text']))));
+            $instIdForOpts = $quiz->activity?->section?->course?->institution_id ?? auth()->user()?->institution_id;
+            $optFolder = \App\Support\InstitutionStorageManager::baseFolder(null, $instIdForOpts) . '/quiz_options';
+
+            foreach ($this->options as $idx => &$optRow) {
+                if (!empty($this->optionImageUploads[$idx])) {
+                    $this->validate([
+                        "optionImageUploads.{$idx}" => 'image|mimes:jpg,jpeg,png,gif,webp|max:5120',
+                    ]);
+                    $storedOptImg = $this->optionImageUploads[$idx]->store($optFolder, 'public');
+                    $optRow['image'] = '/storage/' . $storedOptImg;
+                } elseif (!isset($optRow['image'])) {
+                    $optRow['image'] = '';
+                }
+            }
+            unset($optRow);
+
+            $filteredChoices = array_values(array_filter(
+                $this->options,
+                fn($o) => !empty(trim((string) ($o['text'] ?? ''))) || !empty(trim((string) ($o['image'] ?? '')))
+            ));
             if (count($filteredChoices) < 2) {
-                $this->addError('options.0.text', 'Debes ingresar al menos 2 opciones de respuesta.');
+                $this->addError('options.0.text', 'Debes ingresar al menos 2 opciones de respuesta (texto o imagen).');
                 return;
             }
             // Asegurar al menos una correcta
             if (!collect($filteredChoices)->contains(fn($c) => !empty($c['is_correct']))) {
                 $filteredChoices[0]['is_correct'] = true;
             }
-            $payloadOptions = $this->multipleAnswersAllowed
-                ? ['multiple_answers' => true, 'choices' => $filteredChoices]
+            $payloadOptions = $this->questionType === 'multiple_choice'
+                ? [
+                    'multiple_answers' => $this->multipleAnswersAllowed,
+                    'shuffle_answers'  => (bool) $this->questionShuffleAnswers,
+                    'choices'          => $filteredChoices,
+                ]
                 : $filteredChoices;
 
         } elseif ($this->questionType === 'short_answer') {
@@ -589,8 +637,9 @@ class QuizManager extends Component
                 return;
             }
             $payloadOptions = [
-                'pairs'       => $validPairs,
-                'distractors' => $validDistractors,
+                'pairs'           => $validPairs,
+                'distractors'     => $validDistractors,
+                'shuffle_answers' => (bool) $this->questionShuffleAnswers,
             ];
 
         } elseif ($this->questionType === 'random_short_answer_matching') {
@@ -647,7 +696,17 @@ class QuizManager extends Component
             ];
         }
 
-        $plainTitle = trim(strip_tags($finalQuestionText)) ?: 'Pregunta ' . strtoupper($this->questionType);
+        // Modo KET (A2): adjuntar la pregunta específica debajo del bloque de imagen/instrucciones de Summernote
+        if ($this->questionType === 'multiple_choice' && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '') {
+            $subQHtml = '<div style="margin-top:12px;padding:10px 14px;border-left:4px solid #4f46e5;background:#eef2ff;border-radius:8px;font-weight:700;color:#1e1b4b;">'
+                . nl2br(e(trim($this->ketSubQuestion)))
+                . '</div>';
+            $finalQuestionText = $finalQuestionText . $subQHtml;
+        }
+
+        $plainTitle = ($this->questionType === 'multiple_choice' && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '')
+            ? trim($this->ketSubQuestion)
+            : (trim(strip_tags($finalQuestionText)) ?: 'Pregunta ' . strtoupper($this->questionType));
 
         $videoUrl = trim($this->questionVideoUrl) ?: null;
         if ($this->questionVideoUpload) {
@@ -727,6 +786,17 @@ class QuizManager extends Component
         }
 
         $typeLabel = Question::moodleTypes()[$this->questionType]['label'] ?? $this->questionType;
+        if ($this->questionType === 'multiple_choice' && $this->keepOptionsForNext) {
+            // Modo KET (A2): conservar imagen/instrucciones en Summernote y opciones de respuesta; limpiar solo la pregunta específica
+            $this->ketSubQuestion = '';
+            $this->generalFeedback = '';
+            $this->optionImageUploads = [];
+            $this->dispatch('summernote-set', model: 'generalFeedback', content: '');
+            $this->dispatch('summernote-set', model: 'questionText', content: $this->questionText);
+            session()->flash('success', "✅ Pregunta #{$nextOrder} guardada (Modo KET A2: imagen, instrucciones y opciones conservadas — escribe la siguiente pregunta).");
+            return;
+        }
+
         $this->resetQuestionForm();
         $this->dispatch('summernote-reset');
         session()->flash('success', "✅ Pregunta #{$nextOrder} ({$typeLabel}) añadida a '{$partTitle}'.");
@@ -752,6 +822,9 @@ class QuizManager extends Component
 
         if (in_array($q->type, ['multiple_choice', 'true_false'], true)) {
             $this->multipleAnswersAllowed = !empty($opts['multiple_answers']);
+            $this->questionShuffleAnswers = array_key_exists('shuffle_answers', $opts)
+                ? (bool) $opts['shuffle_answers']
+                : (bool) ($this->currentQuiz?->shuffle_answers ?? true);
             $choices = isset($opts['choices']) && is_array($opts['choices']) ? $opts['choices'] : $opts;
             if (!empty($choices) && is_array($choices)) {
                 $this->options = array_values(array_map(function ($c, $idx) {
@@ -760,9 +833,11 @@ class QuizManager extends Component
                         'text'       => (string) ($c['text'] ?? ''),
                         'is_correct' => (bool) ($c['is_correct'] ?? false),
                         'feedback'   => (string) ($c['feedback'] ?? ''),
+                        'image'      => (string) ($c['image'] ?? ''),
                     ];
                 }, $choices, array_keys($choices)));
             }
+            $this->optionImageUploads = [];
         } elseif ($q->type === 'short_answer') {
             $this->shortAnswerCaseSensitive = (bool) ($opts['case_sensitive'] ?? false);
             $answers = $opts['answers'] ?? [];
@@ -781,6 +856,9 @@ class QuizManager extends Component
                 $this->calculatedWildcards = $opts['wildcards'];
             }
         } elseif (in_array($q->type, ['matching', 'random_short_answer_matching'], true)) {
+            $this->questionShuffleAnswers = array_key_exists('shuffle_answers', $opts)
+                ? (bool) $opts['shuffle_answers']
+                : (bool) ($this->currentQuiz?->shuffle_answers ?? true);
             $pairs = $opts['pairs'] ?? [];
             $this->matchingPairs = !empty($pairs) ? array_values($pairs) : [
                 ['stem' => '', 'answer' => ''],
@@ -861,23 +939,33 @@ class QuizManager extends Component
 
     protected function resetQuestionForm()
     {
-        $this->questionText           = '';
+        $this->ketSubQuestion         = '';
         $this->generalFeedback        = '';
         $this->questionVideoUrl       = '';
         $this->questionVideoUpload    = null;
         $this->questionRequireVideoWatch = true;
         $this->questionPoints         = $this->questionType === 'description' ? '0' : '2';
+        $this->questionShuffleAnswers = (bool) ($this->currentQuiz?->shuffle_answers ?? true);
+        $this->optionImageUploads     = [];
+
+        // Modo KET (A2): conservar imagen/instrucciones y opciones de respuesta para la siguiente pregunta
+        if ($this->questionType === 'multiple_choice' && $this->keepOptionsForNext) {
+            return;
+        }
+
+        $this->questionText           = '';
+
         $this->multipleAnswersAllowed = false;
         $this->options = [
-            ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => ''],
-            ['id' => 'b', 'text' => '', 'is_correct' => false, 'feedback' => ''],
-            ['id' => 'c', 'text' => '', 'is_correct' => false, 'feedback' => ''],
-            ['id' => 'd', 'text' => '', 'is_correct' => false, 'feedback' => ''],
+            ['id' => 'a', 'text' => '', 'is_correct' => true,  'feedback' => '', 'image' => ''],
+            ['id' => 'b', 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''],
+            ['id' => 'c', 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''],
+            ['id' => 'd', 'text' => '', 'is_correct' => false, 'feedback' => '', 'image' => ''],
         ];
         if ($this->questionType === 'true_false') {
             $this->options = [
-                ['id' => 'true',  'text' => 'Verdadero', 'is_correct' => true,  'feedback' => ''],
-                ['id' => 'false', 'text' => 'Falso',     'is_correct' => false, 'feedback' => ''],
+                ['id' => 'true',  'text' => 'Verdadero', 'is_correct' => true,  'feedback' => '', 'image' => ''],
+                ['id' => 'false', 'text' => 'Falso',     'is_correct' => false, 'feedback' => '', 'image' => ''],
             ];
         }
         $this->shortAnswers = [

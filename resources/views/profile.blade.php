@@ -25,7 +25,7 @@
                 </div>
             </div>
 
-            @if(auth()->user()->isSoftwareOwner() || auth()->user()->hasRole(['super_admin', 'admin', 'manager']))
+            @if(auth()->user()->isSoftwareOwner() || auth()->user()->hasRole(['super_admin', 'admin']))
                 <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow sm:rounded-lg">
                     <div class="max-w-xl">
                         <livewire:profile.delete-user-form />

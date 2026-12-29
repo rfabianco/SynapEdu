@@ -14,7 +14,7 @@ new class extends Component
     public function deleteUser(Logout $logout): void
     {
         $user = Auth::user();
-        if (!$user || (!$user->isSoftwareOwner() && !$user->hasRole(['super_admin', 'admin', 'manager']))) {
+        if (!$user || (!$user->isSoftwareOwner() && !$user->hasRole(['super_admin', 'admin']))) {
             abort(403, 'Solo los administradores pueden eliminar cuentas.');
         }
 

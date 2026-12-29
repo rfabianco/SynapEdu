@@ -53,6 +53,8 @@ class UserManager extends Component
     public string $selectedRole = 'student';
     public ?int $selectedInstitutionId = null;
     public ?int $enrollCourseId = null;
+    public $avatarUpload = null;
+    public ?string $avatarPreset = null;
 
     // Modal Carga Masiva CSV + Generador de Contraseñas + Descarga de Excel
     public bool $showBulkModal = false;
@@ -371,7 +373,7 @@ class UserManager extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['name', 'username', 'document_id', 'email', 'enrollCourseId']);
+        $this->reset(['name', 'username', 'document_id', 'email', 'enrollCourseId', 'avatarUpload', 'avatarPreset']);
         $this->password = $this->generateRandomStudentPassword();
         $this->selectedRole = 'student';
         if ($this->institutions && $this->institutions->isNotEmpty()) {
@@ -393,6 +395,7 @@ class UserManager extends Component
             'email'        => 'nullable|email|unique:users,email',
             'password'     => 'required|string|min:4',
             'selectedRole' => 'required|exists:roles,name',
+            'avatarUpload' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:4096',
         ]);
 
         $currentUser = auth()->user();
@@ -405,6 +408,12 @@ class UserManager extends Component
             : $currentUser->institution_id;
 
         $plainPassword = $this->password;
+        $avatarPath = null;
+        if ($this->avatarUpload) {
+            $folder = \App\Support\InstitutionStorageManager::baseFolder(null, $institutionId) . '/avatars';
+            $stored = $this->avatarUpload->store($folder, 'public');
+            $avatarPath = '/storage/' . $stored;
+        }
 
         $user = User::create([
             'institution_id'    => $institutionId,
@@ -412,6 +421,8 @@ class UserManager extends Component
             'username'          => Str::lower(trim($this->username)),
             'document_id'       => trim($this->document_id) ?: null,
             'email'             => trim($this->email) ?: null,
+            'avatar_path'       => $avatarPath,
+            'avatar_preset'     => $avatarPath ? null : ($this->avatarPreset ?: null),
             'password'          => Hash::make($plainPassword),
             'plain_password'    => $plainPassword,
             'email_verified_at' => now(),

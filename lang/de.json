@@ -740,5 +740,18 @@
     "Proporcional (Sin recortes ni distorsión)": "Proportional (Ohne Zuschnitt oder Verzerrung)",
     "Llenar ancho completo (Panorámico)": "Volle Breite ausfüllen (Panorama)",
     "Altura en el Aula": "Höhe im Kursraum",
-    "Ancho Máximo": "Maximale Breite"
+    "Ancho Máximo": "Maximale Breite",
+    "Banner / Imagen, GIF o Video del Curso (Opcional)": "Kurs-Banner / Bild, GIF oder Video (Optional)",
+    "Imagen": "Bild",
+    "Video / YouTube": "Video / YouTube",
+    "Subiendo archivo...": "Datei wird hochgeladen...",
+    "Eliminar imagen / GIF": "Bild / GIF entfernen",
+    "Foto de Perfil o Avatar": "Profilbild oder Avatar",
+    "Aleatorizar orden de preguntas": "Fragenreihenfolge mischen",
+    "Aleatorizar opciones de respuesta": "Antwortoptionen mischen",
+    "Mantener opciones para la siguiente pregunta (KET A2)": "Optionen für nächste Frage beibehalten (KET A2)",
+    "Imagen opcional": "Optionales Bild",
+    "Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)": "Kontext / Bild / GIF & Anweisungen (bleibt für KET A2 Fragen erhalten)",
+    "Pregunta específica (Modo KET A2 — escribe aquí la pregunta 1, 2, 3...)": "Spezifische Frage (KET A2 Modus — Frage 1, 2, 3 hier eingeben...)",
+    "Aleatorizar opciones en esta pregunta": "Optionen in dieser Frage mischen"
 }

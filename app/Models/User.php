@@ -28,6 +28,8 @@ class User extends Authenticatable
         'username',
         'document_id',
         'email',
+        'avatar_path',
+        'avatar_preset',
         'password',
         'plain_password',
         'two_factor_secret',
@@ -59,6 +61,24 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
+        ];
+    }
+
+    public static function avatarPresets(): array
+    {
+        return [
+            'grad_blue'   => ['emoji' => '🎓', 'bg' => 'from-sky-500 to-indigo-600'],
+            'student_f'   => ['emoji' => '👩‍🎓', 'bg' => 'from-pink-500 to-purple-600'],
+            'student_m'   => ['emoji' => '👨‍🎓', 'bg' => 'from-blue-500 to-cyan-600'],
+            'owl'         => ['emoji' => '🦉', 'bg' => 'from-amber-500 to-orange-600'],
+            'fox'         => ['emoji' => '🦊', 'bg' => 'from-orange-500 to-rose-600'],
+            'lion'        => ['emoji' => '🦁', 'bg' => 'from-yellow-500 to-amber-600'],
+            'panda'       => ['emoji' => '🐼', 'bg' => 'from-slate-600 to-slate-800'],
+            'rocket'      => ['emoji' => '🚀', 'bg' => 'from-indigo-600 to-violet-700'],
+            'star'        => ['emoji' => '🌟', 'bg' => 'from-emerald-500 to-teal-600'],
+            'art'         => ['emoji' => '🎨', 'bg' => 'from-fuchsia-500 to-pink-600'],
+            'science'     => ['emoji' => '🔬', 'bg' => 'from-cyan-500 to-blue-600'],
+            'code'        => ['emoji' => '💻', 'bg' => 'from-slate-700 to-indigo-800'],
         ];
     }
 

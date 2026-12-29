@@ -744,5 +744,18 @@
     "Proporcional (Sin recortes ni distorsión)": "Proporcional (Sem cortes ou distorção)",
     "Llenar ancho completo (Panorámico)": "Preencher largura total (Panorâmico)",
     "Altura en el Aula": "Altura na Sala de Aula",
-    "Ancho Máximo": "Largura Máxima"
+    "Ancho Máximo": "Largura Máxima",
+    "Banner / Imagen, GIF o Video del Curso (Opcional)": "Banner / Imagem, GIF ou Vídeo do Curso (Opcional)",
+    "Imagen": "Imagem",
+    "Video / YouTube": "Vídeo / YouTube",
+    "Subiendo archivo...": "Enviando arquivo...",
+    "Eliminar imagen / GIF": "Remover imagem / GIF",
+    "Foto de Perfil o Avatar": "Foto de Perfil ou Avatar",
+    "Aleatorizar orden de preguntas": "Randomizar ordem das perguntas",
+    "Aleatorizar opciones de respuesta": "Randomizar opções de resposta",
+    "Mantener opciones para la siguiente pregunta (KET A2)": "Manter opções para a próxima pergunta (KET A2)",
+    "Imagen opcional": "Imagem opcional",
+    "Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)": "Contexto / Imagem / GIF e Instruções (mantido entre perguntas KET A2)",
+    "Pregunta específica (Modo KET A2 — escribe aquí la pregunta 1, 2, 3...)": "Pergunta específica (Modo KET A2 — escreva aqui a pergunta 1, 2, 3...)",
+    "Aleatorizar opciones en esta pregunta": "Randomizar opções nesta pergunta"
 }

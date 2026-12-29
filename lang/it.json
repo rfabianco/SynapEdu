@@ -165,7 +165,7 @@
     "Subir Una o Varias Imágenes, GIFs o Videos (para Individual, Collage, Cuadrícula o Carrusel)": "Carica una o più immagini, GIF o video (per Singolo, Collage, Griglia o Carosello)",
     "Subiendo archivo... Por favor espera un momento antes de guardar.": "Caricamento file... Attendi un momento prima di salvare.",
     "Se conserva la calidad y animación original de imágenes y GIFs (sin compresión). Puedes seleccionar varios archivos con": "La qualità e l'animazione originali di immagini e GIF sono preservate (senza compressione). Puoi selezionare più file con",
-    "O añadir Imagen, GIF o Video de YouTube por Enlace (URL):": "O aggiungi Immagine, GIF o Video YouTube tramite Link (URL):",
+    "O añadir Imagen, GIF o Video de YouTube por Enlace (URL):": "Oppure aggiungi Immagine, GIF o Video YouTube tramite Link (URL):",
     "Añadir al Banner": "Aggiungi al Banner",
     "Elementos actuales en el Banner": "Elementi attuali nel Banner",
     "Editar Institución y Vigencia": "Modifica Istituto e Validità",
@@ -741,5 +741,18 @@
     "Proporcional (Sin recortes ni distorsión)": "Proporzionale (Senza ritagli o distorsioni)",
     "Llenar ancho completo (Panorámico)": "Riempi tutta la larghezza (Panoramico)",
     "Altura en el Aula": "Altezza nell'Aula",
-    "Ancho Máximo": "Larghezza Massima"
+    "Ancho Máximo": "Larghezza Massima",
+    "Banner / Imagen, GIF o Video del Curso (Opcional)": "Banner / Immagine, GIF o Video del Corso (Opzionale)",
+    "Imagen": "Immagine",
+    "Video / YouTube": "Video / YouTube",
+    "Subiendo archivo...": "Caricamento file...",
+    "Eliminar imagen / GIF": "Rimuovi immagine / GIF",
+    "Foto de Perfil o Avatar": "Foto Profilo o Avatar",
+    "Aleatorizar orden de preguntas": "Mescola ordine delle domande",
+    "Aleatorizar opciones de respuesta": "Mescola opzioni di risposta",
+    "Mantener opciones para la siguiente pregunta (KET A2)": "Mantieni opzioni per la domanda successiva (KET A2)",
+    "Imagen opcional": "Immagine opzionale",
+    "Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)": "Contesto / Immagine / GIF e Istruzioni (mantenuto tra le domande KET A2)",
+    "Pregunta específica (Modo KET A2 — escribe aquí la pregunta 1, 2, 3...)": "Domanda specifica (Modalità KET A2 — scrivi qui la domanda 1, 2, 3...)",
+    "Aleatorizar opciones en esta pregunta": "Mescola opzioni in questa domanda"
 }

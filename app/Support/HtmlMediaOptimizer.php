@@ -120,8 +120,8 @@ class HtmlMediaOptimizer
             ];
         }
 
-        // Video subido en almacenamiento local (/storage/...) o enlace directo https://...mp4/webm/ogg
-        if (str_starts_with($url, '/storage/') || preg_match('/^https?:\/\/.+\.(mp4|webm|ogg)(\?.*)?$/i', $url)) {
+        // Video subido en almacenamiento local (/storage/...mp4/webm/ogg) o enlace directo https://...mp4/webm/ogg
+        if (preg_match('/\.(mp4|webm|ogg)(\?.*)?$/i', $url) && (str_starts_with($url, '/storage/') || preg_match('/^https?:\/\//i', $url))) {
             return [
                 'kind'     => 'video',
                 'provider' => 'html5',

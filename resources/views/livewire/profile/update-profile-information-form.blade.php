@@ -1,23 +1,50 @@
 <?php
 
 use App\Models\User;
+use App\Support\InstitutionStorageManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
 use Livewire\Volt\Component;
+use Livewire\WithFileUploads;
 
 new class extends Component
 {
+    use WithFileUploads;
+
     public string $name = '';
     public string $email = '';
+    public ?string $avatarPath = null;
+    public ?string $avatarPreset = null;
+    public $avatarUpload = null;
 
     /**
      * Mount the component.
      */
     public function mount(): void
     {
-        $this->name = Auth::user()->name;
-        $this->email = Auth::user()->email;
+        $user = Auth::user();
+        $this->name = $user->name;
+        $this->email = $user->email ?? '';
+        $this->avatarPath = $user->avatar_path;
+        $this->avatarPreset = $user->avatar_preset;
+    }
+
+    public function selectAvatarPreset(string $key): void
+    {
+        if (!array_key_exists($key, User::avatarPresets())) {
+            return;
+        }
+        $this->avatarPreset = $key;
+        $this->avatarUpload = null;
+        $this->avatarPath = null;
+    }
+
+    public function removeAvatar(): void
+    {
+        $this->avatarUpload = null;
+        $this->avatarPath = null;
+        $this->avatarPreset = null;
     }
 
     /**
@@ -29,10 +56,24 @@ new class extends Component
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+            'email' => ['nullable', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+            'avatarUpload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
         ]);
 
-        $user->fill($validated);
+        if ($this->avatarUpload) {
+            $folder = InstitutionStorageManager::baseFolder(null, $user->institution_id) . '/avatars';
+            $stored = $this->avatarUpload->store($folder, 'public');
+            $this->avatarPath = '/storage/' . $stored;
+            $this->avatarPreset = null;
+            $this->avatarUpload = null;
+        }
+
+        $user->fill([
+            'name'          => $validated['name'],
+            'email'         => $validated['email'] ?: null,
+            'avatar_path'   => $this->avatarPath,
+            'avatar_preset' => $this->avatarPreset,
+        ]);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -74,6 +115,55 @@ new class extends Component
     </header>
 
     <form wire:submit="updateProfileInformation" class="mt-6 space-y-6">
+        {{-- FOTO DE PERFIL O AVATAR PERSONALIZADO (ESTUDIANTE Y ADMIN) --}}
+        @php $presets = \App\Models\User::avatarPresets(); @endphp
+        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 dark:border-indigo-800 dark:bg-indigo-950/20 p-4 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div class="shrink-0">
+                    @if($avatarUpload)
+                        <img src="{{ $avatarUpload->temporaryUrl() }}" alt="Avatar" class="h-16 w-16 rounded-full object-cover border-2 border-indigo-400 shadow">
+                    @elseif($avatarPath)
+                        <img src="{{ $avatarPath }}" alt="Avatar" class="h-16 w-16 rounded-full object-cover border-2 border-indigo-400 shadow">
+                    @elseif($avatarPreset && isset($presets[$avatarPreset]))
+                        <div class="h-16 w-16 rounded-full bg-gradient-to-br {{ $presets[$avatarPreset]['bg'] }} flex items-center justify-center text-3xl shadow border-2 border-white">
+                            {{ $presets[$avatarPreset]['emoji'] }}
+                        </div>
+                    @else
+                        <div class="h-16 w-16 rounded-full bg-sky-600 text-white font-extrabold text-xl flex items-center justify-center shadow">
+                            {{ strtoupper(substr($name ?: 'U', 0, 2)) }}
+                        </div>
+                    @endif
+                </div>
+                <div class="flex-1 space-y-2">
+                    <label class="block text-xs font-extrabold text-indigo-950 dark:text-indigo-200">
+                        📸 {{ __('Foto de Perfil o Avatar') }}
+                    </label>
+                    <input type="file" wire:model="avatarUpload" accept="image/jpeg,image/png,image/webp,image/gif"
+                        class="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                    @error('avatarUpload') <span class="text-xs text-red-600 block">{{ $message }}</span> @enderror
+                    @if($avatarPath || $avatarPreset || $avatarUpload)
+                        <button type="button" wire:click="removeAvatar" class="text-[11px] font-bold text-red-600 hover:underline">
+                            🗑️ {{ __('Quitar foto / avatar') }}
+                        </button>
+                    @endif
+                </div>
+            </div>
+
+            <div>
+                <div class="text-[11px] font-bold text-gray-600 dark:text-gray-300 mb-2">
+                    ✨ {{ __('O elige un Avatar:') }}
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($presets as $key => $meta)
+                        <button type="button" wire:click="selectAvatarPreset('{{ $key }}')"
+                            class="h-10 w-10 rounded-full bg-gradient-to-br {{ $meta['bg'] }} flex items-center justify-center text-lg shadow transition hover:scale-110 {{ $avatarPreset === $key ? 'ring-4 ring-indigo-500 scale-110' : 'opacity-85 hover:opacity-100' }}">
+                            {{ $meta['emoji'] }}
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
         <div>
             <x-input-label for="name" :value="__('Name')" />
             <x-text-input wire:model="name" id="name" name="name" type="text" class="mt-1 block w-full" required autofocus autocomplete="name" />

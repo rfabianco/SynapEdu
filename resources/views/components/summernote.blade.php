@@ -145,6 +145,14 @@
                         $el.summernote('code', ev.detail.content || '');
                     }
                 });
+                window.addEventListener('summernote-append', (ev) => {
+                    if (!ev.detail || !ev.detail.snippet) return;
+                    if (ev.detail.model && ev.detail.model !== '{{ $model }}') return;
+                    const currentHtml = $el.summernote('code') || '';
+                    const nextHtml = currentHtml + ev.detail.snippet;
+                    $el.summernote('code', nextHtml);
+                    $wire.set('{{ $model }}', $el.summernote('code'), false);
+                });
             };
             tryInit();
         }

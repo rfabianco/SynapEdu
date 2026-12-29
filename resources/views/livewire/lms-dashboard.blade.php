@@ -186,14 +186,14 @@
                                         $vUrl = $item['url'] ?? '';
                                         $isYt = str_contains($vUrl, 'youtube.com') || str_contains($vUrl, 'youtu.be');
                                         $ytEmbed = $vUrl;
-                                        if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/', $vUrl, $m)) {
-                                            $ytEmbed = 'https://www.youtube.com/embed/' . $m[1];
+                                        if (preg_match('/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]+)/', $vUrl, $m)) {
+                                            $ytEmbed = 'https://www.youtube.com/embed/' . $m[1] . '?autoplay=1&mute=1&loop=1&playlist=' . $m[1] . '&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0';
                                         }
                                     @endphp
                                     @if($isYt)
-                                        <iframe src="{{ $ytEmbed }}" class="w-full h-full" frameborder="0" allowfullscreen></iframe>
+                                        <iframe src="{{ $ytEmbed }}" class="w-full h-full pointer-events-none select-none" frameborder="0" allow="autoplay; encrypted-media"></iframe>
                                     @else
-                                        <video src="{{ $vUrl }}" controls autoplay muted loop playsinline class="relative z-10 {{ $mediaFit }}" style="{{ $tightImgStyle }}"></video>
+                                        <video src="{{ $vUrl }}" autoplay muted loop playsinline disablePictureInPicture class="relative z-10 pointer-events-none select-none {{ $mediaFit }}" style="{{ $tightImgStyle }}"></video>
                                     @endif
                                 @else
                                     <img src="{{ $item['url'] ?? '' }}" alt="Slide {{ $idx + 1 }}" decoding="sync" class="relative z-10 {{ $mediaFit }}" style="{{ $tightImgStyle }}">
@@ -228,7 +228,7 @@
                         @foreach(array_slice($galleryItems, 0, 6) as $idx => $item)
                             <div class="relative rounded-xl overflow-hidden bg-black/30 w-full h-full min-h-0 min-w-0 flex items-center justify-center shadow">
                                 @if(($item['type'] ?? 'image') === 'video')
-                                    <video src="{{ $item['url'] ?? '' }}" controls autoplay muted loop playsinline class="{{ $mediaFit }}"></video>
+                                    <video src="{{ $item['url'] ?? '' }}" autoplay muted loop playsinline disablePictureInPicture class="pointer-events-none select-none {{ $mediaFit }}"></video>
                                 @else
                                     <img src="{{ $item['url'] ?? '' }}" alt="Grid {{ $idx + 1 }}" decoding="sync" class="{{ $mediaFit }}">
                                 @endif
@@ -246,7 +246,7 @@
                         @if($firstItem)
                             <div class="{{ count($galleryItems) > 1 ? 'col-span-12 sm:col-span-7 row-span-2' : 'col-span-12 row-span-2' }} rounded-xl overflow-hidden bg-black/30 relative shadow min-h-0 min-w-0 flex items-center justify-center">
                                 @if(($firstItem['type'] ?? 'image') === 'video')
-                                    <video src="{{ $firstItem['url'] ?? '' }}" controls autoplay muted loop playsinline class="{{ $mediaFit }}"></video>
+                                    <video src="{{ $firstItem['url'] ?? '' }}" autoplay muted loop playsinline disablePictureInPicture class="pointer-events-none select-none {{ $mediaFit }}"></video>
                                 @else
                                     <img src="{{ $firstItem['url'] ?? '' }}" alt="Collage 1" decoding="sync" class="{{ $mediaFit }}">
                                 @endif
@@ -255,7 +255,7 @@
                         @if(count($galleryItems) > 1 && $secondItem)
                             <div class="hidden sm:flex sm:col-span-5 row-span-1 rounded-xl overflow-hidden bg-black/30 relative shadow min-h-0 min-w-0 items-center justify-center">
                                 @if(($secondItem['type'] ?? 'image') === 'video')
-                                    <video src="{{ $secondItem['url'] ?? '' }}" autoplay muted loop playsinline class="{{ $mediaFit }}"></video>
+                                    <video src="{{ $secondItem['url'] ?? '' }}" autoplay muted loop playsinline disablePictureInPicture class="pointer-events-none select-none {{ $mediaFit }}"></video>
                                 @else
                                     <img src="{{ $secondItem['url'] ?? '' }}" alt="Collage 2" decoding="sync" class="{{ $mediaFit }}">
                                 @endif
@@ -264,7 +264,7 @@
                         @if(count($galleryItems) > 1 && $thirdItem)
                             <div class="hidden sm:flex sm:col-span-5 row-span-1 rounded-xl overflow-hidden bg-black/30 relative shadow min-h-0 min-w-0 items-center justify-center">
                                 @if(($thirdItem['type'] ?? 'image') === 'video')
-                                    <video src="{{ $thirdItem['url'] ?? '' }}" autoplay muted loop playsinline class="{{ $mediaFit }}"></video>
+                                    <video src="{{ $thirdItem['url'] ?? '' }}" autoplay muted loop playsinline disablePictureInPicture class="pointer-events-none select-none {{ $mediaFit }}"></video>
                                 @else
                                     <img src="{{ $thirdItem['url'] ?? '' }}" alt="Collage 3" decoding="sync" class="{{ $mediaFit }}">
                                 @endif
@@ -285,16 +285,15 @@
                                 $vPath = $mainItem['url'] ?? '';
                                 $isYoutube = str_contains($vPath, 'youtube.com') || str_contains($vPath, 'youtu.be');
                                 $youtubeEmbed = $vPath;
-                                if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/', $vPath, $m)) {
-                                    $youtubeEmbed = 'https://www.youtube.com/embed/' . $m[1];
+                                if (preg_match('/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]+)/', $vPath, $m)) {
+                                    $youtubeEmbed = 'https://www.youtube.com/embed/' . $m[1] . '?autoplay=1&mute=1&loop=1&playlist=' . $m[1] . '&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0';
                                 }
                             @endphp
                             @if($isYoutube)
-                                <iframe src="{{ $youtubeEmbed }}" class="w-full h-full" frameborder="0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowfullscreen></iframe>
+                                <iframe src="{{ $youtubeEmbed }}" class="w-full h-full pointer-events-none select-none" frameborder="0"
+                                    allow="autoplay; encrypted-media"></iframe>
                             @else
-                                <video src="{{ $vPath }}" controls autoplay muted loop playsinline class="relative z-10 {{ $mediaFit }}" style="{{ $tightImgStyle }}"></video>
+                                <video src="{{ $vPath }}" autoplay muted loop playsinline disablePictureInPicture class="relative z-10 pointer-events-none select-none {{ $mediaFit }}" style="{{ $tightImgStyle }}"></video>
                             @endif
                         @else
                             <img src="{{ $mainItem['url'] ?? '' }}" alt="Banner {{ $activeInstitution?->name }}" decoding="sync" class="relative z-10 {{ $mediaFit }}" style="{{ $tightImgStyle }}">
@@ -353,16 +352,33 @@
                         <div>
                             <a href="{{ route('course.show', $course->id) }}"
                                 class="block relative h-40 sm:h-44 w-full overflow-hidden bg-gradient-to-br from-indigo-50 via-slate-50 to-purple-50 dark:from-slate-900 dark:via-indigo-950/70 dark:to-purple-950/50 border-b border-gray-100 dark:border-gray-700/60">
-                                @if($course->cover_image)
-                                    <!-- Fondo ambiental difuminado (sin pixelar iconos ni GIFs pequeños) -->
-                                    <img src="{{ $course->cover_image }}" alt="" aria-hidden="true"
-                                        class="absolute inset-0 h-full w-full object-cover blur-2xl scale-125 opacity-30 pointer-events-none select-none">
-                                    <!-- Imagen/GIF nítida y centrada en resolución real -->
-                                    <div class="relative z-10 h-full w-full flex items-center justify-center p-4">
-                                        <img src="{{ $course->cover_image }}" alt="{{ $course->fullname }}"
-                                            class="max-h-full max-w-full w-auto h-auto object-contain rounded-xl drop-shadow-md transition duration-300 group-hover:scale-105"
-                                            decoding="sync">
-                                    </div>
+                                @php $cardMedia = $course->resolvedCoverMedia(); @endphp
+                                @if($cardMedia)
+                                    @if($cardMedia['kind'] === 'image')
+                                        <!-- Fondo ambiental difuminado (sin pixelar iconos ni GIFs pequeños) -->
+                                        <img src="{{ $cardMedia['src'] }}" alt="" aria-hidden="true"
+                                            class="absolute inset-0 h-full w-full object-cover blur-2xl scale-125 opacity-30 pointer-events-none select-none">
+                                        <!-- Imagen/GIF nítida y centrada en resolución real -->
+                                        <div class="relative z-10 h-full w-full flex items-center justify-center p-4">
+                                            <img src="{{ $cardMedia['src'] }}" alt="{{ $course->fullname }}"
+                                                class="max-h-full max-w-full w-auto h-auto object-contain rounded-xl drop-shadow-md transition duration-300 group-hover:scale-105"
+                                                decoding="sync">
+                                        </div>
+                                    @elseif($cardMedia['kind'] === 'video')
+                                        <video src="{{ $cardMedia['src'] }}" autoplay muted loop playsinline
+                                            class="h-full w-full object-cover"></video>
+                                    @else
+                                        @if(!empty($cardMedia['thumb']))
+                                            <img src="{{ $cardMedia['thumb'] }}" alt="{{ $course->fullname }}"
+                                                class="h-full w-full object-cover transition duration-300 group-hover:scale-105" decoding="sync">
+                                            <span class="absolute bottom-2 right-2 rounded-lg bg-slate-950/75 px-2 py-0.5 text-[10px] font-extrabold text-white">🎬 Video</span>
+                                        @else
+                                            <div class="h-full w-full bg-gradient-to-br from-slate-800 to-indigo-900 flex flex-col items-center justify-center text-white p-4">
+                                                <span class="text-4xl">🎬</span>
+                                                <span class="mt-1 text-xs font-bold">{{ $course->shortname }}</span>
+                                            </div>
+                                        @endif
+                                    @endif
                                 @else
                                     <div class="h-full w-full bg-gradient-to-br from-indigo-500 via-purple-600 to-indigo-700 flex flex-col items-center justify-center text-white/95 p-4">
                                         <span class="text-4xl font-extrabold tracking-wide drop-shadow">
@@ -444,9 +460,19 @@
                 @foreach($allCourses as $c)
                     <div class="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            @if($c->cover_image)
-                                <img src="{{ $c->cover_image }}" alt="{{ $c->fullname }}"
-                                    class="h-11 w-11 rounded-xl object-cover border border-gray-200 shrink-0" decoding="sync">
+                            @php $miniMedia = $c->resolvedCoverMedia(); @endphp
+                            @if($miniMedia)
+                                @if($miniMedia['kind'] === 'image')
+                                    <img src="{{ $miniMedia['src'] }}" alt="{{ $c->fullname }}"
+                                        class="h-11 w-11 rounded-xl object-cover border border-gray-200 shrink-0" decoding="sync">
+                                @elseif(!empty($miniMedia['thumb']))
+                                    <img src="{{ $miniMedia['thumb'] }}" alt="{{ $c->fullname }}"
+                                        class="h-11 w-11 rounded-xl object-cover border border-gray-200 shrink-0" decoding="sync">
+                                @else
+                                    <div class="h-11 w-11 rounded-xl bg-indigo-900 text-white font-extrabold flex items-center justify-center text-base shrink-0">
+                                        🎬
+                                    </div>
+                                @endif
                             @else
                                 <div class="h-11 w-11 rounded-xl bg-indigo-100 text-indigo-700 font-extrabold flex items-center justify-center text-xs shrink-0">
                                     {{ strtoupper(substr($c->shortname ?: $c->fullname, 0, 2)) }}

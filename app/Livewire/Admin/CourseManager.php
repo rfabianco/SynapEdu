@@ -33,6 +33,9 @@ class CourseManager extends Component
     public string $enrollment_key = '';
     public bool $is_published = true;
     public $courseIconUpload = null;
+    public string $coverMediaType = 'image';
+    public string $coverMediaUrl = '';
+    public bool $removeCoverImage = false;
     public string $cover_fit = 'contain';
     public string $cover_height = '240px';
     public string $cover_width = '100%';
@@ -85,9 +88,11 @@ class CourseManager extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['editingCourseId', 'existingCoverImage', 'fullname', 'shortname', 'summary', 'enrollment_key', 'courseIconUpload']);
+        $this->reset(['editingCourseId', 'existingCoverImage', 'fullname', 'shortname', 'summary', 'enrollment_key', 'courseIconUpload', 'coverMediaUrl']);
         $this->format = 'topics';
         $this->is_published = true;
+        $this->coverMediaType = 'image';
+        $this->removeCoverImage = false;
         $this->cover_fit = 'contain';
         $this->cover_height = '240px';
         $this->cover_width = '100%';
@@ -113,9 +118,30 @@ class CourseManager extends Component
         $this->cover_fit = in_array($course->cover_fit, ['contain', 'cover'], true) ? $course->cover_fit : 'contain';
         $this->cover_height = $course->cover_height ?: '240px';
         $this->cover_width = $course->cover_width ?: '100%';
+        $this->coverMediaUrl = ($course->cover_image && preg_match('/^https?:\/\//i', $course->cover_image)) ? $course->cover_image : '';
+        if ($this->coverMediaUrl !== '') {
+            if (\App\Support\HtmlMediaOptimizer::resolveVideoEmbed($this->coverMediaUrl)) {
+                $this->coverMediaType = 'video';
+            } elseif (preg_match('/\.gif(\?|$)/i', $this->coverMediaUrl)) {
+                $this->coverMediaType = 'gif';
+            } else {
+                $this->coverMediaType = 'image';
+            }
+        } else {
+            $this->coverMediaType = 'image';
+        }
         $this->courseIconUpload = null;
+        $this->removeCoverImage = false;
         $this->resetErrorBag();
         $this->showCreateModal = true;
+    }
+
+    public function removeCourseCover()
+    {
+        $this->courseIconUpload = null;
+        $this->coverMediaUrl = '';
+        $this->existingCoverImage = null;
+        $this->removeCoverImage = true;
     }
 
     public function toggleVisibility(int $courseId)
@@ -190,15 +216,34 @@ class CourseManager extends Component
             ->findOrFail($this->category_id);
         $institutionId = $user->institution_id ?? $category->institution_id;
 
+        if ($this->courseIconUpload) {
+            $this->validate([
+                'courseIconUpload' => 'file|mimes:jpg,jpeg,png,gif,webp,mp4,webm,ogg|max:51200',
+            ], [
+                'courseIconUpload.mimes' => __('El archivo debe ser imagen (JPG, PNG, GIF, WEBP) o video (MP4, WEBM, OGG).'),
+                'courseIconUpload.max'   => __('El archivo no puede superar los 50 MB.'),
+            ]);
+        }
+        if (trim($this->coverMediaUrl) !== '') {
+            $this->validate([
+                'coverMediaUrl' => 'url|max:2000',
+            ], [
+                'coverMediaUrl.url' => __('Ingresa un enlace válido que comience con https:// o http://.'),
+                'coverMediaUrl.max' => __('El enlace es demasiado largo (máximo 2000 caracteres). Usa el enlace directo de la imagen o video.'),
+            ]);
+        }
+
         if ($this->editingCourseId) {
             $course = Course::when(!$user->isSoftwareOwner(), fn($q) => $q->where('institution_id', $user->institution_id))
                 ->findOrFail($this->editingCourseId);
 
-            $coverImagePath = $course->cover_image;
+            $coverImagePath = $this->removeCoverImage ? null : $course->cover_image;
             if ($this->courseIconUpload) {
                 $coursesFolder = InstitutionStorageManager::baseFolder(null, $course->institution_id ?? $institutionId) . '/courses';
                 $stored = $this->courseIconUpload->store($coursesFolder, 'public');
                 $coverImagePath = '/storage/' . $stored;
+            } elseif (trim($this->coverMediaUrl) !== '') {
+                $coverImagePath = trim($this->coverMediaUrl);
             }
 
             $course->update([
@@ -215,7 +260,7 @@ class CourseManager extends Component
                 'is_published'   => $this->is_published,
             ]);
 
-            $this->reset(['editingCourseId', 'existingCoverImage', 'courseIconUpload']);
+            $this->reset(['editingCourseId', 'existingCoverImage', 'courseIconUpload', 'coverMediaUrl']);
             $this->showCreateModal = false;
             $this->loadData();
             session()->flash('success', "✅ Curso '{$course->fullname}' actualizado exitosamente.");
@@ -227,6 +272,8 @@ class CourseManager extends Component
             $coursesFolder = InstitutionStorageManager::baseFolder(null, $institutionId) . '/courses';
             $stored = $this->courseIconUpload->store($coursesFolder, 'public');
             $coverImagePath = '/storage/' . $stored;
+        } elseif (trim($this->coverMediaUrl) !== '') {
+            $coverImagePath = trim($this->coverMediaUrl);
         }
 
         $course = Course::create([

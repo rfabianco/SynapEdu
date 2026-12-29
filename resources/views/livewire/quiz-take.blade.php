@@ -264,9 +264,31 @@
                         </div>
                     </div>
 
+                    @if($newQuestionType === 'cloze')
+                        <div class="rounded-xl border border-purple-200 bg-purple-50/60 p-3.5 dark:border-purple-800 dark:bg-purple-950/30">
+                            <div class="text-xs font-extrabold text-purple-900 dark:text-purple-200 mb-1">
+                                🧩 Asistente de Respuestas Incrustadas (Cloze):
+                            </div>
+                            <div class="flex flex-wrap gap-2 mt-2">
+                                <button type="button" wire:click="insertQuickClozeSnippet('multichoice')"
+                                    class="rounded-lg bg-purple-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-purple-500">
+                                    + Insertar Desplegable {1:MULTICHOICE:...}
+                                </button>
+                                <button type="button" wire:click="insertQuickClozeSnippet('shortanswer')"
+                                    class="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-500">
+                                    + Insertar Hueco Texto {1:SHORTANSWER:...}
+                                </button>
+                                <button type="button" wire:click="insertQuickClozeSnippet('numerical')"
+                                    class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-500">
+                                    + Insertar Hueco Numérico {1:NUMERICAL:...}
+                                </button>
+                            </div>
+                        </div>
+                    @endif
+
                     <div>
                         <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                            📝 Enunciado de la Pregunta *
+                            📝 {{ ($newQuestionType === 'multiple_choice' && $keepOptionsForNext) ? __('Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)') : __('Enunciado de la Pregunta') }} *
                         </label>
                         <x-summernote
                             id="sn_quiztake_question"
@@ -276,13 +298,34 @@
                         />
                     </div>
 
+                    @if($newQuestionType === 'multiple_choice' && $keepOptionsForNext)
+                        <div class="rounded-xl border-2 border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-1.5">
+                            <label class="block text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
+                                ❓ {{ __('Pregunta específica (Modo KET A2 — escribe aquí la pregunta 1, 2, 3...)') }}
+                            </label>
+                            <input type="text" wire:model="ketSubQuestion"
+                                placeholder="{{ __('Ej: 1. Who travels to school by bus? (Al guardar, arriba se conserva la imagen/instrucciones y abajo las opciones)') }}"
+                                class="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-sm font-bold text-gray-900 focus:border-emerald-500 focus:ring-emerald-500 dark:bg-gray-800 dark:border-emerald-700 dark:text-white">
+                        </div>
+                    @endif
+
                     @if($newQuestionType === 'multiple_choice' || $newQuestionType === 'true_false')
-                        <div class="space-y-2 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+                        <div class="space-y-2.5 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
                             @if($newQuestionType === 'multiple_choice')
-                                <label class="flex items-center gap-2 text-xs font-bold text-indigo-600 mb-2">
-                                    <input type="checkbox" wire:model.live="multipleAnswersAllowed" class="rounded">
-                                    Permitir múltiples respuestas correctas
-                                </label>
+                                <div class="flex flex-wrap items-center gap-3 mb-2">
+                                    <label class="flex items-center gap-1.5 text-xs font-bold text-indigo-600 cursor-pointer">
+                                        <input type="checkbox" wire:model.live="multipleAnswersAllowed" class="rounded">
+                                        {{ __('Permitir varias respuestas correctas') }}
+                                    </label>
+                                    <label class="flex items-center gap-1.5 text-xs font-semibold text-amber-800 cursor-pointer">
+                                        <input type="checkbox" wire:model="questionShuffleAnswers" class="rounded border-amber-400 text-amber-600">
+                                        🔀 {{ __('Aleatorizar opciones en esta pregunta') }}
+                                    </label>
+                                    <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 cursor-pointer bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                        <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
+                                        🔁 {{ __('Mantener opciones para la siguiente pregunta (KET A2)') }}
+                                    </label>
+                                </div>
                             @endif
                             @foreach($newOptions as $index => $opt)
                                 <div class="rounded-lg border p-2.5 {{ $opt['is_correct'] ? 'border-emerald-500 bg-emerald-50/40' : 'border-gray-200' }}">
@@ -294,9 +337,33 @@
                                         <span class="text-xs font-mono font-bold uppercase w-6">{{ $opt['id'] }})</span>
                                         <input type="text" wire:model="newOptions.{{ $index }}.text" placeholder="Opción {{ strtoupper($opt['id']) }}" class="flex-1 rounded-lg border border-gray-300 px-2.5 py-1 text-sm dark:bg-gray-700 dark:text-white">
                                     </div>
+                                    @if($newQuestionType === 'multiple_choice')
+                                        <div class="mt-2 pl-7 flex flex-wrap items-center gap-2">
+                                            <label class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer">
+                                                🖼️ {{ __('Imagen opcional') }}
+                                                <input type="file" wire:model="optionImageUploads.{{ $index }}" accept="image/jpeg,image/png,image/gif,image/webp" class="hidden">
+                                            </label>
+                                            @php
+                                                $qOptPreview = !empty($optionImageUploads[$index])
+                                                    ? $optionImageUploads[$index]->temporaryUrl()
+                                                    : (!empty($opt['image']) ? $opt['image'] : null);
+                                            @endphp
+                                            @if($qOptPreview)
+                                                <div class="inline-flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg p-1 shadow-sm">
+                                                    <img src="{{ $qOptPreview }}" alt="Opción {{ strtoupper($opt['id']) }}" class="h-10 w-auto max-w-[90px] object-contain rounded">
+                                                    <button type="button" wire:click="removeQuickOptionImage({{ $index }})" class="text-red-600 hover:text-red-800 text-xs font-extrabold px-1">✕</button>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endif
                                     <input type="text" wire:model="newOptions.{{ $index }}.feedback" placeholder="💡 Retroalimentación para esta opción..." class="mt-1.5 w-full rounded border border-dashed border-gray-300 px-2.5 py-1 text-xs">
                                 </div>
                             @endforeach
+                            @if($newQuestionType === 'multiple_choice')
+                                <button type="button" wire:click="addQuickMcOption" class="text-xs font-bold text-indigo-600 hover:underline">
+                                    + {{ __('Añadir otra opción') }}
+                                </button>
+                            @endif
                         </div>
                     @elseif($newQuestionType === 'short_answer')
                         <div class="rounded-xl border border-blue-200 bg-blue-50/40 p-4">
@@ -335,7 +402,11 @@
                                 <label class="block text-xs font-extrabold text-purple-900">
                                     🔗 Preguntas y Respuestas de Emparejamiento ({{ count($matchingPairs) }} preg. / {{ count($matchingPairs) + count($matchingDistractors) }} opciones):
                                 </label>
-                                <div class="flex gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <label class="flex items-center gap-1.5 text-xs font-semibold text-amber-800 cursor-pointer mr-1">
+                                        <input type="checkbox" wire:model="questionShuffleAnswers" class="rounded border-amber-400 text-amber-600">
+                                        🔀 {{ __('Aleatorizar opciones en esta pregunta') }}
+                                    </label>
                                     <button type="button" wire:click="addQuickMatchingPair"
                                         class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold">
                                         + Añadir Pregunta
@@ -1016,13 +1087,16 @@
                             $partStartNumber = $partStartNumbers[$pNum] ?? 1;
                             $globalQuestionIndex = $partStartNumber;
                             $studentSeed = $user->id . '_' . ($attempt?->id ?? 1) . '_' . $quiz->id;
-                            // Orden aleatorio único por cada estudiante para evitar copia entre alumnos
+                            // Respetar configuración de aleatorización de preguntas del examen
                             $partQuestions = $quiz->questions
                                 ->filter(fn($q) => (int) ($q->pivot->part_number ?? 1) === $pNum)
-                                ->sortBy(function ($q) use ($studentSeed) {
-                                    // Mantener bloques de lectura/descripción al inicio de la parte y barajar todas las preguntas por alumno
+                                ->sortBy(function ($q) use ($studentSeed, $quiz) {
+                                    // Mantener bloques de lectura/descripción al inicio de la parte
                                     $prefix = $q->type === 'description' ? '0_' : '1_';
-                                    return $prefix . sprintf('%010u', crc32($studentSeed . '_question_' . $q->id));
+                                    if ($quiz->shuffle_questions ?? true) {
+                                        return $prefix . sprintf('%010u', crc32($studentSeed . '_question_' . $q->id));
+                                    }
+                                    return $prefix . sprintf('%010d', (int) ($q->pivot->order ?? $q->id));
                                 })
                                 ->values();
                             $navGradableQuestions = $partQuestions->filter(fn($pq) => $pq->type !== 'description')->values();
@@ -1306,8 +1380,11 @@
                                             @php
                                                 $isMulti = !empty($q->options['multiple_answers']);
                                                 $rawChoices = isset($q->options['choices']) ? $q->options['choices'] : ($q->options ?? []);
-                                                // Barajar también el orden de las opciones de respuesta de forma única por estudiante (en Opción Múltiple)
-                                                if ($q->type === 'multiple_choice' && ($quiz->shuffle_answers ?? true)) {
+                                                $shouldShuffleThisQ = is_array($q->options) && array_key_exists('shuffle_answers', $q->options)
+                                                    ? (bool) $q->options['shuffle_answers']
+                                                    : (bool) ($quiz->shuffle_answers ?? true);
+                                                // Barajar el orden de las opciones según configuración individual de la pregunta o del examen
+                                                if ($q->type === 'multiple_choice' && $shouldShuffleThisQ) {
                                                     $choices = collect($rawChoices)->sortBy(function ($opt) use ($studentSeed, $q) {
                                                         return sprintf('%010u', crc32($studentSeed . '_q_' . $q->id . '_opt_' . ($opt['id'] ?? '')));
                                                     })->values()->all();
@@ -1334,9 +1411,17 @@
                                                                 value="{{ $option['id'] }}"
                                                                 class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300">
                                                         @endif
-                                                        <span class="text-sm font-medium text-gray-800 dark:text-gray-200 rich-content">
-                                                            {!! $option['text'] !!}
-                                                        </span>
+                                                        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+                                                            @if(!empty($option['image']))
+                                                                <img src="{{ $option['image'] }}" alt="Opción"
+                                                                    class="max-h-28 w-auto max-w-[180px] object-contain rounded-lg border border-gray-200 bg-white p-1 shrink-0" decoding="sync">
+                                                            @endif
+                                                            @if(!empty($option['text']))
+                                                                <span class="text-sm font-medium text-gray-800 dark:text-gray-200 rich-content">
+                                                                    {!! $option['text'] !!}
+                                                                </span>
+                                                            @endif
+                                                        </div>
                                                     </label>
                                                 @endforeach
                                             </div>
@@ -1374,13 +1459,18 @@
                                                 $pairs = $q->options['pairs'] ?? [];
                                                 $distractors = $q->options['distractors'] ?? [];
                                                 $stems = array_values(array_filter($pairs, fn($p) => !empty(trim($p['stem'] ?? ''))));
-                                                $allAnswers = collect($pairs)
+                                                $shouldShuffleMatch = is_array($q->options) && array_key_exists('shuffle_answers', $q->options)
+                                                    ? (bool) $q->options['shuffle_answers']
+                                                    : (bool) ($quiz->shuffle_answers ?? true);
+                                                $answersCol = collect($pairs)
                                                     ->pluck('answer')
                                                     ->merge($distractors)
                                                     ->map(fn($a) => trim((string) $a))
                                                     ->filter()
-                                                    ->unique()
-                                                    ->sortBy(fn($ans) => sprintf('%010u', crc32($studentSeed . '_match_' . $q->id . '_' . $ans)))
+                                                    ->unique();
+                                                $allAnswers = ($shouldShuffleMatch
+                                                    ? $answersCol->sortBy(fn($ans) => sprintf('%010u', crc32($studentSeed . '_match_' . $q->id . '_' . $ans)))
+                                                    : $answersCol)
                                                     ->values()
                                                     ->all();
                                             @endphp

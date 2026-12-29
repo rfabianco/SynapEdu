@@ -381,6 +381,24 @@
                         </div>
                     </div>
 
+                    {{-- Aleatorización de Preguntas y/o Respuestas --}}
+                    <div class="pt-3 border-t border-amber-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-start gap-2.5 rounded-xl bg-white/80 dark:bg-gray-800/60 border border-amber-200 p-3 cursor-pointer">
+                            <input type="checkbox" wire:model="shuffleQuestions" class="mt-0.5 rounded text-indigo-600 h-4 w-4">
+                            <div>
+                                <div class="text-xs font-extrabold text-gray-900 dark:text-white">🔀 {{ __('Aleatorizar orden de preguntas') }}</div>
+                                <div class="text-[11px] text-gray-500">{{ __('Cada estudiante recibe las preguntas en orden diferente.') }}</div>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2.5 rounded-xl bg-white/80 dark:bg-gray-800/60 border border-amber-200 p-3 cursor-pointer">
+                            <input type="checkbox" wire:model="shuffleAnswers" class="mt-0.5 rounded text-indigo-600 h-4 w-4">
+                            <div>
+                                <div class="text-xs font-extrabold text-gray-900 dark:text-white">🔀 {{ __('Aleatorizar opciones de respuesta') }}</div>
+                                <div class="text-[11px] text-gray-500">{{ __('Mezcla el orden de las alternativas (A, B, C, D) por alumno.') }}</div>
+                            </div>
+                        </label>
+                    </div>
+
                     <!-- Configuración de Examen de Pago -->
                     <div class="pt-3 border-t border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
@@ -593,7 +611,7 @@
                         {{-- Enunciado con Summernote --}}
                         <div>
                             <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                                📝 Enunciado de la Pregunta <span class="text-red-500">*</span>
+                                📝 {{ ($questionType === 'multiple_choice' && $keepOptionsForNext) ? __('Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)') : __('Enunciado de la Pregunta') }} <span class="text-red-500">*</span>
                             </label>
                             <x-summernote
                                 id="sn_question_text"
@@ -603,20 +621,44 @@
                             />
                         </div>
 
+                        @if($questionType === 'multiple_choice' && $keepOptionsForNext)
+                            <div class="rounded-xl border-2 border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-1.5">
+                                <label class="block text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
+                                    ❓ {{ __('Pregunta específica (Modo KET A2 — escribe aquí la pregunta 1, 2, 3...)') }}
+                                </label>
+                                <input type="text" wire:model="ketSubQuestion"
+                                    placeholder="{{ __('Ej: 1. Who travels to school by bus? (Al guardar, arriba se conserva la imagen/instrucciones y abajo las opciones)') }}"
+                                    class="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-sm font-bold text-gray-900 focus:border-emerald-500 focus:ring-emerald-500 dark:bg-gray-800 dark:border-emerald-700 dark:text-white">
+                                <p class="text-[11px] text-emerald-800 dark:text-emerald-300">
+                                    💡 {{ __('Al guardar cada pregunta, se conserva la imagen/GIF e instrucciones de arriba y las opciones de abajo; solo se limpia este campo para escribir la siguiente pregunta.') }}
+                                </p>
+                            </div>
+                        @endif
+
                         {{-- ── CONFIGURACIÓN ESPECÍFICA SEGÚN EL TIPO DE PREGUNTA MOODLE 1.9 ── --}}
 
                         {{-- TIPO 1 Y 2: OPCIÓN MÚLTIPLE Y VERDADERO / FALSO --}}
                         @if($questionType === 'multiple_choice' || $questionType === 'true_false')
                             <div class="rounded-xl border border-gray-200 bg-gray-50/60 p-4 dark:border-gray-700 dark:bg-gray-900/40 space-y-3">
-                                <div class="flex items-center justify-between">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
                                     <label class="text-xs font-bold text-gray-800 dark:text-gray-200">
-                                        ✅ Alternativas y Retroalimentación por Opción
+                                        ✅ {{ __('Alternativas y Retroalimentación por Opción') }}
                                     </label>
                                     @if($questionType === 'multiple_choice')
-                                        <label class="flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300 cursor-pointer">
-                                            <input type="checkbox" wire:model.live="multipleAnswersAllowed" class="rounded border-gray-300 text-indigo-600">
-                                            Permitir varias respuestas correctas
-                                        </label>
+                                        <div class="flex flex-wrap items-center gap-3">
+                                            <label class="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 cursor-pointer">
+                                                <input type="checkbox" wire:model.live="multipleAnswersAllowed" class="rounded border-gray-300 text-indigo-600">
+                                                {{ __('Permitir varias respuestas correctas') }}
+                                            </label>
+                                            <label class="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 cursor-pointer">
+                                                <input type="checkbox" wire:model="questionShuffleAnswers" class="rounded border-amber-400 text-amber-600">
+                                                🔀 {{ __('Aleatorizar opciones en esta pregunta') }}
+                                            </label>
+                                            <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 cursor-pointer bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                                <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
+                                                🔁 {{ __('Mantener opciones para la siguiente pregunta (KET A2)') }}
+                                            </label>
+                                        </div>
                                     @endif
                                 </div>
 
@@ -643,10 +685,32 @@
 
                                                 @if($opt['is_correct'])
                                                     <span class="shrink-0 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                                                        ✓ Correcta
+                                                        ✓ {{ __('Correcta') }}
                                                     </span>
                                                 @endif
                                             </div>
+
+                                            @if($questionType === 'multiple_choice')
+                                                <div class="mt-2 pl-10 flex flex-wrap items-center gap-2">
+                                                    <label class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer">
+                                                        🖼️ {{ __('Imagen opcional') }}
+                                                        <input type="file" wire:model="optionImageUploads.{{ $index }}" accept="image/jpeg,image/png,image/gif,image/webp" class="hidden">
+                                                    </label>
+                                                    @php
+                                                        $optPreview = !empty($optionImageUploads[$index])
+                                                            ? $optionImageUploads[$index]->temporaryUrl()
+                                                            : (!empty($opt['image']) ? $opt['image'] : null);
+                                                    @endphp
+                                                    @if($optPreview)
+                                                        <div class="inline-flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg p-1 shadow-sm">
+                                                            <img src="{{ $optPreview }}" alt="Opción {{ strtoupper($opt['id']) }}" class="h-10 w-auto max-w-[90px] object-contain rounded">
+                                                            <button type="button" wire:click="removeMcOptionImage({{ $index }})"
+                                                                class="text-red-600 hover:text-red-800 text-xs font-extrabold px-1" title="{{ __('Quitar imagen') }}">✕</button>
+                                                        </div>
+                                                    @endif
+                                                    @error("optionImageUploads.{$index}") <span class="text-[11px] text-red-600">{{ $message }}</span> @enderror
+                                                </div>
+                                            @endif
 
                                             <div class="mt-2 pl-10">
                                                 <input type="text"
@@ -800,13 +864,19 @@
                         {{-- TIPO 6 Y 8: EMPAREJAMIENTO (MATCHING) Y EMPAREJAMIENTO ALEATORIO --}}
                         @if($questionType === 'matching' || $questionType === 'random_short_answer_matching')
                             <div class="rounded-xl border border-purple-200 bg-purple-50/40 p-4 dark:border-purple-800 dark:bg-purple-950/20 space-y-3">
-                                <div>
-                                    <h4 class="text-xs font-extrabold text-purple-900 dark:text-purple-200">
-                                        🔗 Pares de Emparejamiento (Premisa → Respuesta Correcta)
-                                    </h4>
-                                    <p class="text-[11px] text-purple-700 dark:text-purple-300">
-                                        El alumno verá las premisas a la izquierda y deberá elegir la respuesta correcta en un menú desplegable. (Puedes dejar una premisa vacía con respuesta para crear un distractor).
-                                    </p>
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                        <h4 class="text-xs font-extrabold text-purple-900 dark:text-purple-200">
+                                            🔗 Pares de Emparejamiento (Premisa → Respuesta Correcta)
+                                        </h4>
+                                        <p class="text-[11px] text-purple-700 dark:text-purple-300">
+                                            El alumno verá las premisas a la izquierda y deberá elegir la respuesta correcta en un menú desplegable. (Puedes dejar una premisa vacía con respuesta para crear un distractor).
+                                        </p>
+                                    </div>
+                                    <label class="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 cursor-pointer shrink-0">
+                                        <input type="checkbox" wire:model="questionShuffleAnswers" class="rounded border-amber-400 text-amber-600">
+                                        🔀 {{ __('Aleatorizar opciones en esta pregunta') }}
+                                    </label>
                                 </div>
 
                                 @foreach($matchingPairs as $idx => $pair)

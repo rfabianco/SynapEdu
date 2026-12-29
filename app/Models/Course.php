@@ -86,5 +86,29 @@ class Course extends Model
     {
         return $this->hasMany(GradeItem::class);
     }
+
+    /**
+     * Resuelve el medio de portada del curso (imagen, GIF, video MP4/WebM o YouTube/Vimeo).
+     */
+    public function resolvedCoverMedia(): ?array
+    {
+        $url = trim((string) ($this->cover_image ?? ''));
+        if ($url === '') {
+            return null;
+        }
+
+        $video = \App\Support\HtmlMediaOptimizer::resolveVideoEmbed($url, false);
+        if ($video) {
+            if (($video['provider'] ?? null) === 'youtube' && !empty($video['video_id'])) {
+                $video['thumb'] = 'https://img.youtube.com/vi/' . $video['video_id'] . '/hqdefault.jpg';
+            }
+            return $video;
+        }
+
+        return [
+            'kind' => 'image',
+            'src'  => $url,
+        ];
+    }
 }
 

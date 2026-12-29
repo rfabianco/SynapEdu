@@ -466,6 +466,26 @@
                         </div>
                     </div>
 
+                    {{-- Foto de Perfil o Avatar (Opcional — también editable por el estudiante/admin en su Perfil) --}}
+                    @php $userAvatarPresets = \App\Models\User::avatarPresets(); @endphp
+                    <div class="rounded-xl border border-purple-200 bg-purple-50/40 p-3 space-y-2.5">
+                        <label class="block text-xs font-bold text-purple-900">
+                            📸 {{ __('Foto de Perfil o Avatar (Opcional)') }}
+                        </label>
+                        <input type="file" wire:model="avatarUpload" accept="image/jpeg,image/png,image/webp,image/gif"
+                            class="block w-full text-xs text-gray-600 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700">
+                        @error('avatarUpload') <span class="text-xs text-red-600 block">{{ $message }}</span> @enderror
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                            <span class="text-[11px] font-semibold text-gray-600 mr-1">{{ __('O elegir avatar:') }}</span>
+                            @foreach($userAvatarPresets as $pKey => $pMeta)
+                                <button type="button" wire:click="$set('avatarPreset', '{{ $pKey }}')"
+                                    class="h-8 w-8 rounded-full bg-gradient-to-br {{ $pMeta['bg'] }} flex items-center justify-center text-sm shadow transition hover:scale-110 {{ $avatarPreset === $pKey ? 'ring-2 ring-purple-600 scale-110' : 'opacity-80 hover:opacity-100' }}">
+                                    {{ $pMeta['emoji'] }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
                     <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
                         <button type="button" wire:click="$set('showCreateModal', false)" class="rounded-xl border border-gray-300 px-4 py-2 text-xs font-bold text-gray-700">
                             Cancelar
