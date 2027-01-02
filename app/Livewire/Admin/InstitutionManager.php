@@ -7,6 +7,7 @@ use Livewire\WithPagination;
 use Livewire\Attributes\Locked;
 use App\Models\Institution;
 use App\Models\InstitutionPayment;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Support\InstitutionStorageManager;
 use Illuminate\Support\Facades\Auth;
@@ -33,8 +34,17 @@ class InstitutionManager extends Component
     public string $email = '';
     public string $phone = '';
     public string $address = '';
-    public string $monthly_fee = '180000';
+    public string $monthly_fee = '223000';
+    public ?int $subscription_plan_id = null;
+    public int $max_users = 100;
     public string $subscription_start = '';
+
+    // Modal Gestión de Planes y Precios Mensuales
+    public bool $showPlansModal = false;
+    public ?int $editingPlanId = null;
+    public string $planName = '';
+    public string $planMaxUsers = '100';
+    public string $planMonthlyPrice = '223000';
     public string $subscription_end = '';
     public bool $is_active = true;
     public string $status_notes = '';
@@ -59,6 +69,10 @@ class InstitutionManager extends Component
     // Modal Historial de Pagos & Administradores de una Institución
     public bool $showHistoryModal = false;
     public ?Institution $historyInstitution = null;
+
+    // Modal Historial Global de Pagos de Todas las Instituciones
+    public bool $showAllPaymentsModal = false;
+    public string $paymentSearch = '';
 
     // Modal Confirmación Estética de Eliminación de Institución (Offboarding)
     public bool $showDeleteModal = false;
@@ -120,7 +134,10 @@ class InstitutionManager extends Component
             'adminName', 'adminEmail',
         ]);
         $this->type = 'colegio';
-        $this->monthly_fee = '180000';
+        $firstPlan = SubscriptionPlan::where('is_active', true)->orderBy('max_users')->first();
+        $this->subscription_plan_id = $firstPlan?->id;
+        $this->max_users = (int) ($firstPlan?->max_users ?? 100);
+        $this->monthly_fee = (string) ($firstPlan?->monthly_price ?? 223000);
         $this->subscription_start = now()->format('Y-m-d');
         $this->subscription_end = now()->addMonth()->format('Y-m-d');
         $this->is_active = true;
@@ -142,6 +159,8 @@ class InstitutionManager extends Component
         $this->email = $inst->email ?? '';
         $this->phone = $inst->phone ?? '';
         $this->address = $inst->address ?? '';
+        $this->subscription_plan_id = $inst->subscription_plan_id;
+        $this->max_users = (int) ($inst->max_users ?: 100);
         $this->monthly_fee = (string) $inst->monthly_fee;
         $this->subscription_start = $inst->subscription_start ? $inst->subscription_start->format('Y-m-d') : '';
         $this->subscription_end = $inst->subscription_end ? $inst->subscription_end->format('Y-m-d') : '';
@@ -149,6 +168,86 @@ class InstitutionManager extends Component
         $this->status_notes = $inst->status_notes ?? '';
         $this->createAdminUser = false;
         $this->showInstitutionModal = true;
+    }
+
+    public function updatedSubscriptionPlanId($value)
+    {
+        if ($value) {
+            $plan = SubscriptionPlan::find((int) $value);
+            if ($plan) {
+                $this->max_users = (int) $plan->max_users;
+                $this->monthly_fee = (string) $plan->monthly_price;
+            }
+        }
+    }
+
+    public function openAllPaymentsModal()
+    {
+        $this->ensureSuperAdmin();
+        $this->paymentSearch = '';
+        $this->showAllPaymentsModal = true;
+    }
+
+    public function openPlansModal()
+    {
+        $this->ensureSuperAdmin();
+        $this->reset(['editingPlanId', 'planName']);
+        $this->planMaxUsers = '200';
+        $this->planMonthlyPrice = '390000';
+        $this->showPlansModal = true;
+    }
+
+    public function editPlan(int $planId)
+    {
+        $this->ensureSuperAdmin();
+        $plan = SubscriptionPlan::findOrFail($planId);
+        $this->editingPlanId = $plan->id;
+        $this->planName = $plan->name;
+        $this->planMaxUsers = (string) $plan->max_users;
+        $this->planMonthlyPrice = (string) $plan->monthly_price;
+    }
+
+    public function savePlan()
+    {
+        $this->ensureSuperAdmin();
+        $this->validate([
+            'planName'         => 'required|string|min:2|max:120',
+            'planMaxUsers'     => 'required|integer|min:1|max:100000',
+            'planMonthlyPrice' => 'required|numeric|min:0',
+        ]);
+
+        $payload = [
+            'name'          => trim($this->planName),
+            'max_users'     => (int) $this->planMaxUsers,
+            'monthly_price' => (float) $this->planMonthlyPrice,
+            'is_active'     => true,
+        ];
+
+        if ($this->editingPlanId) {
+            $plan = SubscriptionPlan::findOrFail($this->editingPlanId);
+            $plan->update($payload);
+            // Sincronizar instituciones asociadas a este plan
+            Institution::where('subscription_plan_id', $plan->id)->update([
+                'max_users'   => $plan->max_users,
+                'monthly_fee' => $plan->monthly_price,
+            ]);
+            session()->flash('status', "✅ Plan «{$plan->name}» actualizado correctamente.");
+        } else {
+            $plan = SubscriptionPlan::create($payload);
+            session()->flash('status', "✅ Plan «{$plan->name}» creado ({$plan->max_users} usuarios — $" . number_format($plan->monthly_price, 0, ',', '.') . ").");
+        }
+
+        $this->reset(['editingPlanId', 'planName']);
+        $this->planMaxUsers = '200';
+        $this->planMonthlyPrice = '390000';
+    }
+
+    public function deletePlan(int $planId)
+    {
+        $this->ensureSuperAdmin();
+        $plan = SubscriptionPlan::findOrFail($planId);
+        $plan->delete();
+        session()->flash('status', '🗑️ Plan eliminado correctamente.');
     }
 
     public function saveInstitution()
@@ -159,6 +258,7 @@ class InstitutionManager extends Component
             'code'               => 'required|string|min:2|max:50|unique:institutions,code,' . ($this->editingId ?? 'NULL'),
             'type'               => 'required|string',
             'monthly_fee'        => 'required|numeric|min:0',
+            'max_users'          => 'required|integer|min:1|max:100000',
             'subscription_start' => 'required|date',
             'subscription_end'   => 'required|date|after_or_equal:subscription_start',
         ];
@@ -180,8 +280,10 @@ class InstitutionManager extends Component
             'email'              => $this->email ?: null,
             'phone'              => $this->phone ?: null,
             'address'            => $this->address ?: null,
-            'monthly_fee'        => (float) $this->monthly_fee,
-            'subscription_start' => $this->subscription_start ?: null,
+            'monthly_fee'          => (float) $this->monthly_fee,
+            'subscription_plan_id' => $this->subscription_plan_id ?: null,
+            'max_users'            => max(1, (int) $this->max_users),
+            'subscription_start'   => $this->subscription_start ?: null,
             'subscription_end'   => $this->subscription_end ?: null,
             'is_active'          => $this->is_active,
             'status_notes'       => $this->status_notes ?: null,
@@ -448,7 +550,7 @@ class InstitutionManager extends Component
             ->whereYear('payment_date', now()->year)
             ->sum('amount');
 
-        $institutions = Institution::with(['payments', 'users.roles'])
+        $institutions = Institution::with(['payments', 'users.roles', 'plan'])
             ->withCount(['users', 'courses', 'categories'])
             ->when($this->search, function ($q) {
                 $q->where(function ($sub) {
@@ -474,8 +576,27 @@ class InstitutionManager extends Component
             ->latest()
             ->paginate(8);
 
+        $allPayments = $this->showAllPaymentsModal
+            ? InstitutionPayment::with('institution')
+                ->when(trim($this->paymentSearch) !== '', function ($q) {
+                    $term = '%' . trim($this->paymentSearch) . '%';
+                    $q->where(function ($sub) use ($term) {
+                        $sub->where('reference', 'like', $term)
+                            ->orWhere('payment_method', 'like', $term)
+                            ->orWhere('notes', 'like', $term)
+                            ->orWhereHas('institution', fn($iq) => $iq->where('name', 'like', $term)->orWhere('code', 'like', $term));
+                    });
+                })
+                ->latest('payment_date')
+                ->latest('id')
+                ->take(100)
+                ->get()
+            : collect();
+
         return view('livewire.admin.institution-manager', [
             'institutions'      => $institutions,
+            'plans'             => SubscriptionPlan::orderBy('max_users')->get(),
+            'allPayments'       => $allPayments,
             'totalInstitutions' => $totalInstitutions,
             'activeCount'       => $activeCount,
             'cutCount'          => $cutCount,

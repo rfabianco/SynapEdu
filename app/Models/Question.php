@@ -563,8 +563,10 @@ class Question extends Model
                         $correctBlanks++;
                     }
                 } else {
+                    $normalizedGiven = mb_strtolower(trim((string) preg_replace('/\s+/', ' ', $given)));
                     foreach ($b['choices'] as $ch) {
-                        if (!empty($ch['is_correct']) && mb_strtolower(trim($ch['text'])) === mb_strtolower($given)) {
+                        $normalizedChoice = mb_strtolower(trim((string) preg_replace('/\s+/', ' ', (string) ($ch['text'] ?? ''))));
+                        if (!empty($ch['is_correct']) && $normalizedChoice !== '' && $normalizedChoice === $normalizedGiven) {
                             $correctBlanks++;
                             break;
                         }

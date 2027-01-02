@@ -438,6 +438,18 @@
 
                         <div class="pt-2 border-t border-amber-200/70">
                             <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" wire:model="showReviewToStudent" class="rounded text-indigo-600 h-5 w-5">
+                                <span class="text-sm font-extrabold text-gray-900">
+                                    📋 {{ __('Permitir al estudiante ver las preguntas y respuestas al finalizar el examen') }}
+                                </span>
+                            </label>
+                            <p class="text-xs text-gray-500 mt-0.5">
+                                {{ __('Por defecto está desactivado por seguridad. El Administrador/Docente siempre podrá revisar el detalle completo de cada estudiante.') }}
+                            </p>
+                        </div>
+
+                        <div class="pt-2 border-t border-amber-200/70">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
                                 <input type="checkbox" wire:model="enableAntiCheat" class="rounded text-indigo-600 h-5 w-5">
                                 <span class="text-sm font-extrabold text-indigo-950">
                                     🛡️ Activar Seguridad Anti-Copia, Anti-Traducción y Expulsión al Cambiar de Ventana / IA
@@ -585,8 +597,14 @@
                         {{-- Ayuda rápida para Cloze antes del Summernote --}}
                         @if($questionType === 'cloze')
                             <div class="rounded-xl border border-purple-200 bg-purple-50/60 p-3.5 dark:border-purple-800 dark:bg-purple-950/30">
-                                <div class="text-xs font-extrabold text-purple-900 dark:text-purple-200 mb-1">
-                                    🧩 Asistente de Respuestas Incrustadas (Cloze):
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                    <div class="text-xs font-extrabold text-purple-900 dark:text-purple-200">
+                                        🧩 Asistente de Respuestas Incrustadas (Cloze):
+                                    </div>
+                                    <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 cursor-pointer bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                        <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
+                                        🔁 {{ __('Mantener opciones para la siguiente pregunta (KET A2)') }}
+                                    </label>
                                 </div>
                                 <p class="text-[11px] text-purple-700 dark:text-purple-300 mb-2">
                                     Inserta huecos dentro de tu texto usando estos botones o escribiendo <code>{1:SHORTANSWER:=París}</code>, <code>{1:MULTICHOICE:=Correcta~Incorrecta}</code> o <code>{1:NUMERICAL:=10:0.5}</code>:
@@ -609,9 +627,10 @@
                         @endif
 
                         {{-- Enunciado con Summernote --}}
+                        @php $isKetActive = in_array($questionType, ['multiple_choice', 'true_false', 'matching', 'cloze'], true) && $keepOptionsForNext; @endphp
                         <div>
                             <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                                📝 {{ ($questionType === 'multiple_choice' && $keepOptionsForNext) ? __('Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)') : __('Enunciado de la Pregunta') }} <span class="text-red-500">*</span>
+                                📝 {{ $isKetActive ? __('Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)') : __('Enunciado de la Pregunta') }} <span class="text-red-500">*</span>
                             </label>
                             <x-summernote
                                 id="sn_question_text"
@@ -621,7 +640,7 @@
                             />
                         </div>
 
-                        @if($questionType === 'multiple_choice' && $keepOptionsForNext)
+                        @if($isKetActive)
                             <div class="rounded-xl border-2 border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-1.5">
                                 <label class="block text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
                                     ❓ {{ __('Pregunta específica (Modo KET A2 — escribe aquí la pregunta 1, 2, 3...)') }}
@@ -644,8 +663,8 @@
                                     <label class="text-xs font-bold text-gray-800 dark:text-gray-200">
                                         ✅ {{ __('Alternativas y Retroalimentación por Opción') }}
                                     </label>
-                                    @if($questionType === 'multiple_choice')
-                                        <div class="flex flex-wrap items-center gap-3">
+                                    <div class="flex flex-wrap items-center gap-3">
+                                        @if($questionType === 'multiple_choice')
                                             <label class="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 cursor-pointer">
                                                 <input type="checkbox" wire:model.live="multipleAnswersAllowed" class="rounded border-gray-300 text-indigo-600">
                                                 {{ __('Permitir varias respuestas correctas') }}
@@ -654,12 +673,12 @@
                                                 <input type="checkbox" wire:model="questionShuffleAnswers" class="rounded border-amber-400 text-amber-600">
                                                 🔀 {{ __('Aleatorizar opciones en esta pregunta') }}
                                             </label>
-                                            <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 cursor-pointer bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200">
-                                                <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
-                                                🔁 {{ __('Mantener opciones para la siguiente pregunta (KET A2)') }}
-                                            </label>
-                                        </div>
-                                    @endif
+                                        @endif
+                                        <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 cursor-pointer bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                            <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
+                                            🔁 {{ __('Mantener opciones para la siguiente pregunta (KET A2)') }}
+                                        </label>
+                                    </div>
                                 </div>
 
                                 <div class="space-y-3">
@@ -873,10 +892,16 @@
                                             El alumno verá las premisas a la izquierda y deberá elegir la respuesta correcta en un menú desplegable. (Puedes dejar una premisa vacía con respuesta para crear un distractor).
                                         </p>
                                     </div>
-                                    <label class="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 cursor-pointer shrink-0">
-                                        <input type="checkbox" wire:model="questionShuffleAnswers" class="rounded border-amber-400 text-amber-600">
-                                        🔀 {{ __('Aleatorizar opciones en esta pregunta') }}
-                                    </label>
+                                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                        <label class="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 cursor-pointer">
+                                            <input type="checkbox" wire:model="questionShuffleAnswers" class="rounded border-amber-400 text-amber-600">
+                                            🔀 {{ __('Aleatorizar opciones en esta pregunta') }}
+                                        </label>
+                                        <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 cursor-pointer bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                            <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
+                                            🔁 {{ __('Mantener opciones para la siguiente pregunta (KET A2)') }}
+                                        </label>
+                                    </div>
                                 </div>
 
                                 @foreach($matchingPairs as $idx => $pair)
@@ -902,19 +927,39 @@
 
                                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                                     <span class="text-[11px] font-bold text-purple-900 dark:text-purple-200">
-                                        Total: <strong>{{ count($matchingPairs) }} pregunta(s)</strong> y <strong>{{ count($matchingPairs) + count($matchingDistractors) }} opción(es) de respuesta</strong>
+                                        Total: <strong>{{ count($matchingPairs) + count($matchingExtraStems) }} pregunta(s)</strong> y <strong>{{ count($matchingPairs) + count($matchingDistractors) }} opción(es) de respuesta</strong>
                                     </span>
                                     <div class="flex flex-wrap gap-2">
                                         <button type="button" wire:click="addMatchingPair"
                                             class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold">
-                                            + Añadir Pregunta / Par
+                                            + {{ __('Añadir Pregunta / Par') }}
+                                        </button>
+                                        <button type="button" wire:click="addMatchingExtraStem"
+                                            class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
+                                            + {{ __('Añadir Opción de Pregunta Extra') }}
                                         </button>
                                         <button type="button" wire:click="addMatchingDistractor"
                                             class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">
-                                            + Añadir Opción de Respuesta Extra
+                                            + {{ __('Añadir Opción de Respuesta Extra') }}
                                         </button>
                                     </div>
                                 </div>
+
+                                @if(count($matchingExtraStems) > 0)
+                                    <div class="pt-3 border-t border-sky-200 space-y-2">
+                                        <div class="text-[11px] font-extrabold text-sky-900 dark:text-sky-300">
+                                            ❓ {{ __('Opciones de Pregunta Extra (Premisas adicionales):') }}
+                                        </div>
+                                        @foreach($matchingExtraStems as $eIdx => $extraStem)
+                                            <div class="flex items-center gap-2">
+                                                <input type="text" wire:model="matchingExtraStems.{{ $eIdx }}"
+                                                    placeholder="{{ __('Pregunta extra') }} {{ $eIdx + 1 }}..."
+                                                    class="flex-1 rounded-lg border border-sky-300 bg-sky-50/40 px-2.5 py-1.5 text-xs font-semibold dark:bg-gray-800 dark:border-sky-700 dark:text-white">
+                                                <button type="button" wire:click="removeMatchingExtraStem({{ $eIdx }})" class="text-red-500 font-bold text-xs px-2">✕</button>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
 
                                 @if(count($matchingDistractors) > 0)
                                     <div class="pt-3 border-t border-purple-200 space-y-2">

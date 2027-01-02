@@ -183,6 +183,12 @@
                         {{ $quiz->show_score_to_student ? '👁️ Mostrar Pts al Alumno: SÍ' : '🙈 Mostrar Pts al Alumno: NO' }}
                     </button>
 
+                    <button type="button" wire:click="toggleShowReviewToStudent"
+                        class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition {{ ($quiz->show_review_to_student ?? false) ? 'border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100' }}"
+                        title="{{ __('Permitir o no que el estudiante vea las preguntas y respuestas al terminar el examen') }}">
+                        {{ ($quiz->show_review_to_student ?? false) ? '📋 ' . __('Ver Preguntas/Resp. al Final: SÍ') : '📋 ' . __('Ver Preguntas/Resp. al Final: NO') }}
+                    </button>
+
                     <button type="button" wire:click="$set('showAttemptsAuditModal', true)"
                         class="inline-flex items-center gap-1.5 rounded-xl border border-purple-300 bg-purple-50 px-3 py-2 text-xs font-extrabold text-purple-800 hover:bg-purple-100 transition">
                         🔄 Intentos / Contingencias ({{ $allAttempts->count() }})
@@ -266,8 +272,14 @@
 
                     @if($newQuestionType === 'cloze')
                         <div class="rounded-xl border border-purple-200 bg-purple-50/60 p-3.5 dark:border-purple-800 dark:bg-purple-950/30">
-                            <div class="text-xs font-extrabold text-purple-900 dark:text-purple-200 mb-1">
-                                🧩 Asistente de Respuestas Incrustadas (Cloze):
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <div class="text-xs font-extrabold text-purple-900 dark:text-purple-200">
+                                    🧩 Asistente de Respuestas Incrustadas (Cloze):
+                                </div>
+                                <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 cursor-pointer bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                    <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
+                                    🔁 {{ __('Mantener opciones para la siguiente pregunta (KET A2)') }}
+                                </label>
                             </div>
                             <div class="flex flex-wrap gap-2 mt-2">
                                 <button type="button" wire:click="insertQuickClozeSnippet('multichoice')"
@@ -286,9 +298,10 @@
                         </div>
                     @endif
 
+                    @php $isQuickKet = in_array($newQuestionType, ['multiple_choice', 'true_false', 'matching', 'cloze'], true) && $keepOptionsForNext; @endphp
                     <div>
                         <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                            📝 {{ ($newQuestionType === 'multiple_choice' && $keepOptionsForNext) ? __('Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)') : __('Enunciado de la Pregunta') }} *
+                            📝 {{ $isQuickKet ? __('Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)') : __('Enunciado de la Pregunta') }} *
                         </label>
                         <x-summernote
                             id="sn_quiztake_question"
@@ -298,7 +311,7 @@
                         />
                     </div>
 
-                    @if($newQuestionType === 'multiple_choice' && $keepOptionsForNext)
+                    @if($isQuickKet)
                         <div class="rounded-xl border-2 border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-1.5">
                             <label class="block text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
                                 ❓ {{ __('Pregunta específica (Modo KET A2 — escribe aquí la pregunta 1, 2, 3...)') }}
@@ -311,8 +324,8 @@
 
                     @if($newQuestionType === 'multiple_choice' || $newQuestionType === 'true_false')
                         <div class="space-y-2.5 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
-                            @if($newQuestionType === 'multiple_choice')
-                                <div class="flex flex-wrap items-center gap-3 mb-2">
+                            <div class="flex flex-wrap items-center gap-3 mb-2">
+                                @if($newQuestionType === 'multiple_choice')
                                     <label class="flex items-center gap-1.5 text-xs font-bold text-indigo-600 cursor-pointer">
                                         <input type="checkbox" wire:model.live="multipleAnswersAllowed" class="rounded">
                                         {{ __('Permitir varias respuestas correctas') }}
@@ -321,12 +334,12 @@
                                         <input type="checkbox" wire:model="questionShuffleAnswers" class="rounded border-amber-400 text-amber-600">
                                         🔀 {{ __('Aleatorizar opciones en esta pregunta') }}
                                     </label>
-                                    <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 cursor-pointer bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-                                        <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
-                                        🔁 {{ __('Mantener opciones para la siguiente pregunta (KET A2)') }}
-                                    </label>
-                                </div>
-                            @endif
+                                @endif
+                                <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 cursor-pointer bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                    <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
+                                    🔁 {{ __('Mantener opciones para la siguiente pregunta (KET A2)') }}
+                                </label>
+                            </div>
                             @foreach($newOptions as $index => $opt)
                                 <div class="rounded-lg border p-2.5 {{ $opt['is_correct'] ? 'border-emerald-500 bg-emerald-50/40' : 'border-gray-200' }}">
                                     <div class="flex items-center gap-2">
@@ -407,13 +420,21 @@
                                         <input type="checkbox" wire:model="questionShuffleAnswers" class="rounded border-amber-400 text-amber-600">
                                         🔀 {{ __('Aleatorizar opciones en esta pregunta') }}
                                     </label>
+                                    <label class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 cursor-pointer bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
+                                        <input type="checkbox" wire:model.live="keepOptionsForNext" class="rounded border-emerald-400 text-emerald-600">
+                                        🔁 KET A2
+                                    </label>
                                     <button type="button" wire:click="addQuickMatchingPair"
                                         class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold">
-                                        + Añadir Pregunta
+                                        + {{ __('Añadir Pregunta / Par') }}
+                                    </button>
+                                    <button type="button" wire:click="addQuickMatchingExtraStem"
+                                        class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold">
+                                        + {{ __('Añadir Opción de Pregunta Extra') }}
                                     </button>
                                     <button type="button" wire:click="addQuickMatchingDistractor"
                                         class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold">
-                                        + Añadir Opción Extra
+                                        + {{ __('Añadir Opción de Respuesta Extra') }}
                                     </button>
                                 </div>
                             </div>
@@ -424,6 +445,18 @@
                                     <button type="button" wire:click="removeQuickMatchingPair({{ $idx }})" class="col-span-1 text-red-500 font-bold text-xs">✕</button>
                                 </div>
                             @endforeach
+
+                            @if(count($matchingExtraStems) > 0)
+                                <div class="pt-2 border-t border-sky-200 space-y-2">
+                                    <span class="block text-[11px] font-bold text-sky-900">❓ {{ __('Opciones de Pregunta Extra (Premisas adicionales):') }}</span>
+                                    @foreach($matchingExtraStems as $eIdx => $extraStem)
+                                        <div class="flex items-center gap-2">
+                                            <input type="text" wire:model="matchingExtraStems.{{ $eIdx }}" placeholder="{{ __('Pregunta extra') }} {{ $eIdx + 1 }}..." class="flex-1 rounded-lg border border-sky-300 bg-sky-50/40 px-2.5 py-1.5 text-xs font-semibold">
+                                            <button type="button" wire:click="removeQuickMatchingExtraStem({{ $eIdx }})" class="text-red-500 font-bold text-xs px-2">✕</button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
 
                             @if(count($matchingDistractors) > 0)
                                 <div class="pt-2 border-t border-purple-200 space-y-2">
@@ -840,11 +873,11 @@
                 </div>
             </div>
 
-            <!-- REVISIÓN Y RETROALIMENTACIÓN PREGUNTA POR PREGUNTA (SOLO DOCENTE / ADMIN; OCULTO PARA ESTUDIANTES) -->
-            @if($canManage)
+            <!-- REVISIÓN Y RETROALIMENTACIÓN PREGUNTA POR PREGUNTA (DOCENTE/ADMIN O SI EL ADMIN LO HABILITÓ PARA EL ESTUDIANTE) -->
+            @if($canManage || ($quiz->show_review_to_student ?? false))
             <div class="space-y-6">
                 <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">
-                    📋 {{ __('Revisión de Respuestas y Retroalimentación (Vista Docente)') }}
+                    📋 {{ $canManage ? __('Revisión de Respuestas y Retroalimentación (Vista Docente)') : __('Revisión de Preguntas y Respuestas') }}
                 </h3>
 
                 @foreach($partsConfig as $part)
@@ -1110,10 +1143,30 @@
                                 x-data="{
                                     activeQuestionId: {{ $firstGradableId ?: 'null' }},
                                     questionIds: {{ json_encode($navGradableIds) }},
+                                    navError: '',
+                                    currentHasEmptyRequired() {
+                                        if (!this.activeQuestionId) return false;
+                                        const card = document.getElementById('question-card-' + this.activeQuestionId);
+                                        if (!card) return false;
+                                        const qType = card.dataset.questionType || '';
+                                        if (qType === 'cloze' || qType === 'short_answer') {
+                                            const fields = card.querySelectorAll('input[type=text], select');
+                                            for (const f of fields) {
+                                                if (String(f.value || '').trim() === '') return true;
+                                            }
+                                        }
+                                        return false;
+                                    },
                                     selectQuestion(id) {
-                                        this.activeQuestionId = Number(id);
+                                        const targetId = Number(id);
+                                        if (targetId !== this.activeQuestionId && this.currentHasEmptyRequired()) {
+                                            this.navError = '{{ __('⚠️ Debes responder todos los espacios en blanco / respuesta corta de esta pregunta antes de pasar a otra.') }}';
+                                            return;
+                                        }
+                                        this.navError = '';
+                                        this.activeQuestionId = targetId;
                                         this.$nextTick(() => {
-                                            document.getElementById('question-card-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                            document.getElementById('question-card-' + targetId)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                                         });
                                     },
                                     prevQuestion() {
@@ -1125,6 +1178,7 @@
                                         if (idx >= 0 && idx < this.questionIds.length - 1) this.selectQuestion(this.questionIds[idx + 1]);
                                     }
                                 }">
+                                <div x-show="navError" x-cloak class="rounded-xl bg-amber-50 border-2 border-amber-400 px-4 py-2.5 text-xs font-extrabold text-amber-900 shadow-sm" x-text="navError"></div>
                                 {{-- Cabecera de la Parte del Examen --}}
                                 <div class="rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4 text-white shadow">
                                     <div class="flex items-center justify-between">
@@ -1220,6 +1274,7 @@
                                         $isBlockedByPartDesc = !$canManage && ($q->type !== 'description') && !empty($partDescRequiredVideoIds);
                                     @endphp
                                     <div id="question-card-{{ $q->id }}"
+                                        data-question-type="{{ $q->type }}"
                                         @if(!$canManage && $q->type !== 'description')
                                             x-show="activeQuestionId === {{ $q->id }}" x-cloak
                                         @endif
@@ -1458,7 +1513,11 @@
                                             @php
                                                 $pairs = $q->options['pairs'] ?? [];
                                                 $distractors = $q->options['distractors'] ?? [];
+                                                $extraStems = array_values(array_filter(array_map('trim', $q->options['extra_stems'] ?? []), fn($s) => $s !== ''));
                                                 $stems = array_values(array_filter($pairs, fn($p) => !empty(trim($p['stem'] ?? ''))));
+                                                foreach ($extraStems as $es) {
+                                                    $stems[] = ['stem' => $es, 'answer' => '', 'is_extra' => true];
+                                                }
                                                 $shouldShuffleMatch = is_array($q->options) && array_key_exists('shuffle_answers', $q->options)
                                                     ? (bool) $q->options['shuffle_answers']
                                                     : (bool) ($quiz->shuffle_answers ?? true);
@@ -1664,6 +1723,12 @@
                                                 {{ $att->started_at?->format('d/m/Y H:i') }}
                                             </td>
                                             <td class="px-4 py-2.5 text-right space-x-1.5">
+                                                @if($att->status === 'finished')
+                                                    <a href="{{ route('admin.attempts.review', $att->id) }}"
+                                                        class="inline-block px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg font-extrabold">
+                                                        🔍 {{ __('Ver Respuestas') }}
+                                                    </a>
+                                                @endif
                                                 @if($att->status === 'blocked_anticheat')
                                                     <button type="button"
                                                         wire:click="authorizeBlockedStudent({{ $att->id }})"

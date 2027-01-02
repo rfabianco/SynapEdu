@@ -133,6 +133,37 @@ Route::middleware(['auth', 'institution.active'])->group(function () {
                 'percentage'  => $attempt->scorePercentage(),
             ]);
         })->name('student.reports.recognition');
+
+        Route::get('admin/attempts/{attemptId}/review', function ($attemptId) {
+            $user = auth()->user();
+            if (!$user || !$user->hasRole(['super_admin', 'admin', 'teacher', 'manager'])) {
+                abort(403);
+            }
+            $attempt = \App\Models\QuizAttempt::with([
+                'user',
+                'quiz.activity.section.course.institution',
+                'quiz.questions',
+                'answers.question',
+            ])->findOrFail($attemptId);
+
+            if (!$user->isSoftwareOwner()) {
+                $instId = $attempt->quiz?->activity?->section?->course?->institution_id
+                    ?? $attempt->institution_id
+                    ?? $attempt->user?->institution_id;
+                if ((int) $instId !== (int) $user->institution_id) {
+                    abort(403);
+                }
+            }
+
+            return view('admin.attempt-review', [
+                'attempt'        => $attempt,
+                'answers'        => $attempt->answers,
+                'maxPts'         => $attempt->maxPossiblePoints(),
+                'percentage'     => $attempt->scorePercentage(),
+                'totalQuestions' => $attempt->resolvedTotalQuestions(),
+                'correctCount'   => $attempt->resolvedCorrectCount(),
+            ]);
+        })->name('admin.attempts.review');
     });
 
     Route::view('admin/categories', 'admin.categories')

@@ -33,8 +33,9 @@ class QuizManager extends Component
     public string $passingScore       = '60';
     public bool   $isPaid             = false;
     public string $price              = '35000';
-    public bool   $showScoreToStudent = true;
-    public bool   $enableAntiCheat    = true;
+    public bool   $showScoreToStudent  = true;
+    public bool   $showReviewToStudent = false;
+    public bool   $enableAntiCheat     = true;
     public bool   $shuffleQuestions   = true;
     public bool   $shuffleAnswers   = true;
     public string $timeOpen         = '';
@@ -101,6 +102,7 @@ class QuizManager extends Component
         ['stem' => '', 'answer' => ''],
     ];
     public array $matchingDistractors = []; // Opciones de respuesta adicionales (ej. 5 preguntas y 8 opciones)
+    public array $matchingExtraStems  = []; // Opciones de pregunta extra (premisas adicionales)
     public int $randomMatchingCount = 3;
 
     // 9. Ensayo (Essay)
@@ -201,6 +203,7 @@ class QuizManager extends Component
         $this->isPaid = false;
         $this->price = '35000';
         $this->showScoreToStudent = true;
+        $this->showReviewToStudent = false;
         $this->enableAntiCheat = true;
         $this->shuffleQuestions = true;
         $this->shuffleAnswers = true;
@@ -238,6 +241,7 @@ class QuizManager extends Component
         $this->isPaid             = (bool) $quiz->is_paid;
         $this->price              = (string) (($quiz->price ?? 0) > 0 ? $quiz->price : '35000');
         $this->showScoreToStudent = (bool) $quiz->show_score_to_student;
+        $this->showReviewToStudent = (bool) ($quiz->show_review_to_student ?? false);
         $this->enableAntiCheat    = (bool) ($quiz->enable_anti_cheat ?? true);
         $this->shuffleQuestions   = (bool) ($quiz->shuffle_questions ?? true);
         $this->shuffleAnswers     = (bool) ($quiz->shuffle_answers ?? true);
@@ -297,6 +301,7 @@ class QuizManager extends Component
                 'is_paid'               => $this->isPaid,
                 'price'                 => $this->isPaid ? (float) $this->price : 0.00,
                 'show_score_to_student' => $this->showScoreToStudent,
+                'show_review_to_student' => $this->showReviewToStudent,
                 'enable_anti_cheat'     => $this->enableAntiCheat,
                 'passing_score'         => (float) $this->passingScore,
                 'shuffle_questions'     => $this->shuffleQuestions,
@@ -485,6 +490,17 @@ class QuizManager extends Component
         $this->matchingDistractors = array_values($this->matchingDistractors);
     }
 
+    public function addMatchingExtraStem()
+    {
+        $this->matchingExtraStems[] = '';
+    }
+
+    public function removeMatchingExtraStem(int $idx)
+    {
+        unset($this->matchingExtraStems[$idx]);
+        $this->matchingExtraStems = array_values($this->matchingExtraStems);
+    }
+
     public function detectCalculatedWildcards()
     {
         $combined = $this->questionText . ' ' . $this->calculatedFormula;
@@ -632,6 +648,7 @@ class QuizManager extends Component
         } elseif ($this->questionType === 'matching') {
             $validPairs = array_values(array_filter($this->matchingPairs, fn($p) => !empty(trim($p['stem'] ?? '')) && !empty(trim($p['answer'] ?? ''))));
             $validDistractors = array_values(array_filter(array_map('trim', $this->matchingDistractors), fn($d) => $d !== ''));
+            $validExtraStems = array_values(array_filter(array_map('trim', $this->matchingExtraStems), fn($s) => $s !== ''));
             if (count($validPairs) < 2) {
                 $this->addError('questionText', 'Para Emparejamiento debes definir al menos 2 preguntas con su respuesta correcta.');
                 return;
@@ -639,6 +656,7 @@ class QuizManager extends Component
             $payloadOptions = [
                 'pairs'           => $validPairs,
                 'distractors'     => $validDistractors,
+                'extra_stems'     => $validExtraStems,
                 'shuffle_answers' => (bool) $this->questionShuffleAnswers,
             ];
 
@@ -697,14 +715,15 @@ class QuizManager extends Component
         }
 
         // Modo KET (A2): adjuntar la pregunta específica debajo del bloque de imagen/instrucciones de Summernote
-        if ($this->questionType === 'multiple_choice' && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '') {
+        $ketSupportedTypes = ['multiple_choice', 'true_false', 'matching', 'cloze'];
+        if (in_array($this->questionType, $ketSupportedTypes, true) && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '') {
             $subQHtml = '<div style="margin-top:12px;padding:10px 14px;border-left:4px solid #4f46e5;background:#eef2ff;border-radius:8px;font-weight:700;color:#1e1b4b;">'
                 . nl2br(e(trim($this->ketSubQuestion)))
                 . '</div>';
             $finalQuestionText = $finalQuestionText . $subQHtml;
         }
 
-        $plainTitle = ($this->questionType === 'multiple_choice' && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '')
+        $plainTitle = (in_array($this->questionType, $ketSupportedTypes, true) && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '')
             ? trim($this->ketSubQuestion)
             : (trim(strip_tags($finalQuestionText)) ?: 'Pregunta ' . strtoupper($this->questionType));
 
@@ -786,8 +805,8 @@ class QuizManager extends Component
         }
 
         $typeLabel = Question::moodleTypes()[$this->questionType]['label'] ?? $this->questionType;
-        if ($this->questionType === 'multiple_choice' && $this->keepOptionsForNext) {
-            // Modo KET (A2): conservar imagen/instrucciones en Summernote y opciones de respuesta; limpiar solo la pregunta específica
+        if (in_array($this->questionType, ['multiple_choice', 'true_false', 'matching', 'cloze'], true) && $this->keepOptionsForNext) {
+            // Modo KET (A2): conservar imagen/instrucciones en Summernote y opciones/pares; limpiar solo la pregunta específica
             $this->ketSubQuestion = '';
             $this->generalFeedback = '';
             $this->optionImageUploads = [];
@@ -865,6 +884,7 @@ class QuizManager extends Component
                 ['stem' => '', 'answer' => ''],
             ];
             $this->matchingDistractors = array_values($opts['distractors'] ?? []);
+            $this->matchingExtraStems  = array_values($opts['extra_stems'] ?? []);
             $this->randomMatchingCount = (int) ($opts['select_count'] ?? 3);
         } elseif ($q->type === 'essay') {
             $this->essayLines      = (int) ($opts['response_lines'] ?? 10);
@@ -949,7 +969,7 @@ class QuizManager extends Component
         $this->optionImageUploads     = [];
 
         // Modo KET (A2): conservar imagen/instrucciones y opciones de respuesta para la siguiente pregunta
-        if ($this->questionType === 'multiple_choice' && $this->keepOptionsForNext) {
+        if (in_array($this->questionType, ['multiple_choice', 'true_false', 'matching', 'cloze'], true) && $this->keepOptionsForNext) {
             return;
         }
 
@@ -982,6 +1002,7 @@ class QuizManager extends Component
             ['stem' => '', 'answer' => ''],
         ];
         $this->matchingDistractors = [];
+        $this->matchingExtraStems  = [];
     }
 
     public function render()

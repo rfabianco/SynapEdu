@@ -278,79 +278,42 @@ new class extends Component
     {{-- ================================================================================ --}}
     <nav x-show="navLayout === 'topbar'" x-cloak x-data="{ open: false }"
          class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm sticky top-0 z-40">
+        <!-- Fila 1: Marca, Institución y Controles de Usuario -->
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16 items-center gap-3">
-                <div class="flex items-center gap-4 min-w-0">
+            <div class="flex justify-between h-14 items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
                     <!-- Logo -->
                     <div class="shrink-0 flex items-center">
                         @if($lockNavForStudent)
                             <span class="flex items-center gap-2 cursor-default">
                                 @if(auth()->user()->institution && auth()->user()->institution->logo_path)
-                                    <img src="{{ auth()->user()->institution->logo_path }}" alt="Logo" class="block h-9 w-auto max-w-[130px] object-contain rounded" />
+                                    <img src="{{ auth()->user()->institution->logo_path }}" alt="Logo" class="block h-8 w-auto max-w-[120px] object-contain rounded" />
                                 @else
-                                    <img src="{{ asset('images/logo-appsquiz.png') }}" alt="{{ config('app.name', 'SynapEdu') }}" class="block h-9 w-auto object-contain" />
+                                    <img src="{{ asset('images/logo-appsquiz.png') }}" alt="{{ config('app.name', 'SynapEdu') }}" class="block h-8 w-auto object-contain" />
                                 @endif
-                                <span class="hidden lg:inline text-sm font-extrabold text-[#0b2545] dark:text-white">{{ config('app.name', 'SynapEdu') }}</span>
+                                <span class="text-sm font-extrabold text-[#0b2545] dark:text-white">{{ config('app.name', 'SynapEdu') }}</span>
                             </span>
                         @else
                             <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-2">
                                 @if(auth()->user()->institution && auth()->user()->institution->logo_path)
-                                    <img src="{{ auth()->user()->institution->logo_path }}" alt="Logo" class="block h-9 w-auto max-w-[130px] object-contain rounded" />
+                                    <img src="{{ auth()->user()->institution->logo_path }}" alt="Logo" class="block h-8 w-auto max-w-[120px] object-contain rounded" />
                                 @else
-                                    <img src="{{ asset('images/logo-appsquiz.png') }}" alt="{{ config('app.name', 'SynapEdu') }}" class="block h-9 w-auto object-contain" />
+                                    <img src="{{ asset('images/logo-appsquiz.png') }}" alt="{{ config('app.name', 'SynapEdu') }}" class="block h-8 w-auto object-contain" />
                                 @endif
-                                <span class="hidden xl:inline text-sm font-extrabold text-[#0b2545] dark:text-white">{{ config('app.name', 'SynapEdu') }}</span>
+                                <span class="text-sm font-extrabold text-[#0b2545] dark:text-white">{{ config('app.name', 'SynapEdu') }}</span>
                             </a>
                         @endif
                     </div>
 
-                    <!-- Enlaces Horizontales Limpios -->
-                    <div class="hidden sm:flex sm:items-center sm:space-x-5">
-                        @if(!$isStudentInQuiz)
-                            <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
-                                {{ __('Área Personal') }}
-                            </x-nav-link>
-                            <x-nav-link :href="route('student.reports')" :active="request()->routeIs('student.reports*')" wire:navigate>
-                                🏆 {{ __('Reportes y Reconocimientos') }}
-                            </x-nav-link>
-                        @else
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-xs font-extrabold text-rose-700">
-                                🔒 {{ __('Examen en Progreso — Navegación bloqueada') }}
-                            </span>
-                        @endif
-
-                        @if(auth()->user()->isSoftwareOwner())
-                            <x-nav-link :href="route('admin.institutions')" :active="request()->routeIs('admin.institutions')" wire:navigate>
-                                <span class="inline-flex items-center gap-1 font-extrabold text-indigo-700 dark:text-amber-300">
-                                    🏢 {{ __('Instituciones & Pagos') }}
-                                </span>
-                            </x-nav-link>
-                        @endif
-
-                        @if($canSeeAdminNav)
-                            <x-nav-link :href="route('admin.categories')" :active="request()->routeIs('admin.categories')" wire:navigate>
-                                {{ __('Categorías') }}
-                            </x-nav-link>
-
-                            <x-nav-link :href="route('admin.courses')" :active="request()->routeIs('admin.courses')" wire:navigate>
-                                {{ __('Administrar Cursos') }}
-                            </x-nav-link>
-
-                            <x-nav-link :href="route('admin.quizzes')" :active="request()->routeIs('admin.quizzes')" wire:navigate>
-                                {{ __('Exámenes') }}
-                            </x-nav-link>
-
-                            <x-nav-link :href="route('admin.quiz-payments')" :active="request()->routeIs('admin.quiz-payments')" wire:navigate>
-                                <span class="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
-                                    💳 {{ __('Pagos Exámenes') }}
-                                </span>
-                            </x-nav-link>
-
-                            <x-nav-link :href="route('admin.users')" :active="request()->routeIs('admin.users')" wire:navigate>
-                                {{ __('Usuarios & Alumnos') }}
-                            </x-nav-link>
-                        @endif
-                    </div>
+                    @if(auth()->user()->institution)
+                        <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold truncate max-w-[240px] {{ auth()->user()->institution->hasActiveService() ? 'bg-indigo-50 text-indigo-800 border border-indigo-200' : 'bg-red-100 text-red-800 border border-red-300' }}">
+                            🏫 {{ auth()->user()->institution->name }}
+                        </span>
+                    @elseif(auth()->user()->isSoftwareOwner())
+                        <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                            👑 {{ __('Super Administrador') }}
+                        </span>
+                    @endif
                 </div>
 
                 <!-- Controles Derechos -->
@@ -406,25 +369,18 @@ new class extends Component
                         </div>
                     @endif
 
-                    @if(auth()->user()->institution)
-                        <span class="hidden lg:inline-flex px-2.5 py-1 rounded-full text-xs font-extrabold {{ auth()->user()->institution->hasActiveService() ? 'bg-indigo-50 text-indigo-800 border border-indigo-200' : 'bg-red-100 text-red-800 border border-red-300' }}">
-                            🏫 {{ auth()->user()->institution->name }}
-                        </span>
-                    @elseif(auth()->user()->isSoftwareOwner())
-                        <span class="hidden lg:inline-flex px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
-                            👑 {{ __('Super Administrador') }}
-                        </span>
-                    @endif
-
                     <x-dropdown align="right" width="48">
                         <x-slot name="trigger">
-                            <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none transition">
-                                <div x-data="{{ json_encode(['name' => auth()->user()->name]) }}" x-text="name" x-on:profile-updated.window="name = $event.detail.name"></div>
-                                <div class="ms-1">
-                                    <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                    </svg>
-                                </div>
+                            <button class="inline-flex items-center gap-2 px-2.5 py-1.5 border border-transparent text-xs font-bold leading-4 rounded-xl text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700/60 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition">
+                                @if($navUser->avatar_path)
+                                    <img src="{{ $navUser->avatar_path }}" alt="{{ $navUser->name }}" class="h-6 w-6 rounded-full object-cover border border-sky-400">
+                                @elseif($navUser->avatar_preset && isset($navPresets[$navUser->avatar_preset]))
+                                    <span class="h-6 w-6 rounded-full bg-gradient-to-br {{ $navPresets[$navUser->avatar_preset]['bg'] }} text-white text-xs flex items-center justify-center">{{ $navPresets[$navUser->avatar_preset]['emoji'] }}</span>
+                                @endif
+                                <div x-data="{{ json_encode(['name' => auth()->user()->name]) }}" x-text="name" x-on:profile-updated.window="name = $event.detail.name" class="max-w-[150px] truncate"></div>
+                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                </svg>
                             </button>
                         </x-slot>
                         <x-slot name="content">
@@ -444,6 +400,58 @@ new class extends Component
                             <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fila 2: Enlaces Horizontales Limpios y sin superposición -->
+        <div class="hidden sm:block border-t border-gray-100 dark:border-gray-700 bg-slate-50/90 dark:bg-gray-900/40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center gap-1.5 overflow-x-auto py-1.5 no-scrollbar">
+                    @if(!$isStudentInQuiz)
+                        <a href="{{ route('dashboard') }}" wire:navigate
+                           class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition {{ request()->routeIs('dashboard') ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-200/70 dark:hover:bg-gray-700' }}">
+                            🏠 {{ __('Área Personal') }}
+                        </a>
+                        <a href="{{ route('student.reports') }}" wire:navigate
+                           class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition {{ request()->routeIs('student.reports*') ? 'bg-amber-500 text-white shadow-sm' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-200/70 dark:hover:bg-gray-700' }}">
+                            🏆 {{ __('Reportes y Reconocimientos') }}
+                        </a>
+                    @else
+                        <span class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-xs font-extrabold text-rose-700">
+                            🔒 {{ __('Examen en Progreso — Navegación bloqueada') }}
+                        </span>
+                    @endif
+
+                    @if(auth()->user()->isSoftwareOwner())
+                        <a href="{{ route('admin.institutions') }}" wire:navigate
+                           class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition {{ request()->routeIs('admin.institutions') ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-700 dark:text-amber-300 hover:bg-indigo-50 dark:hover:bg-gray-700' }}">
+                            🏢 {{ __('Instituciones & Pagos') }}
+                        </a>
+                    @endif
+
+                    @if($canSeeAdminNav)
+                        <a href="{{ route('admin.categories') }}" wire:navigate
+                           class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition {{ request()->routeIs('admin.categories') ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-200/70 dark:hover:bg-gray-700' }}">
+                            📁 {{ __('Categorías') }}
+                        </a>
+                        <a href="{{ route('admin.courses') }}" wire:navigate
+                           class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition {{ request()->routeIs('admin.courses') ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-200/70 dark:hover:bg-gray-700' }}">
+                            📚 {{ __('Administrar Cursos') }}
+                        </a>
+                        <a href="{{ route('admin.quizzes') }}" wire:navigate
+                           class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition {{ request()->routeIs('admin.quizzes') ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-200/70 dark:hover:bg-gray-700' }}">
+                            📝 {{ __('Exámenes') }}
+                        </a>
+                        <a href="{{ route('admin.quiz-payments') }}" wire:navigate
+                           class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition {{ request()->routeIs('admin.quiz-payments') ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-gray-700' }}">
+                            💳 {{ __('Pagos Exámenes') }}
+                        </a>
+                        <a href="{{ route('admin.users') }}" wire:navigate
+                           class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition {{ request()->routeIs('admin.users') ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-200/70 dark:hover:bg-gray-700' }}">
+                            👥 {{ __('Usuarios & Alumnos') }}
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>

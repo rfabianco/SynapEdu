@@ -11,6 +11,21 @@
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 Marca uno o varios estudiantes con la casilla de verificación y pulsa <strong>"📧 Enviar Password por Email"</strong> para enviarles su usuario, contraseña y horario del examen habilitado.
             </p>
+            @php
+                $myInst = !auth()->user()->isSoftwareOwner() ? auth()->user()->institution : null;
+                $myInstUsers = $myInst ? $myInst->activeUsersCount() : 0;
+                $myInstLimit = $myInst ? (int) ($myInst->max_users ?? 0) : 0;
+                $myInstFull  = $myInstLimit > 0 && $myInstUsers >= $myInstLimit;
+            @endphp
+            @if($myInst && $myInstLimit > 0)
+                <div class="mt-2.5 inline-flex flex-wrap items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-extrabold {{ $myInstFull ? 'bg-red-50 border-red-300 text-red-800' : 'bg-indigo-50 border-indigo-200 text-indigo-900' }}">
+                    <span>💼 {{ $myInst->plan?->name ?? __('Plan Activo') }}:</span>
+                    <span>👥 {{ $myInstUsers }} / {{ $myInstLimit }} {{ __('usuarios activos') }}</span>
+                    @if($myInstFull)
+                        <span class="rounded bg-red-600 text-white px-2 py-0.5 text-[10px]">🚫 {{ __('Límite alcanzado — Cambia de plan') }}</span>
+                    @endif
+                </div>
+            @endif
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">

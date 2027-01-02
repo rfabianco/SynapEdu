@@ -100,6 +100,12 @@
                             </td>
                             <td class="px-5 py-4 text-right">
                                 <div class="flex flex-wrap items-center justify-end gap-2">
+                                    @if($isStaff)
+                                        <a href="{{ route('admin.attempts.review', $att->id) }}"
+                                            class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition">
+                                            🔍 {{ __('Ver Respuestas') }}
+                                        </a>
+                                    @endif
                                     <a href="{{ route('student.reports.download', $att->id) }}" target="_blank"
                                         class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition">
                                         📥 {{ __('Descargar Reporte') }}

@@ -847,5 +847,11 @@
     "Imagen opcional": "Image optionnelle",
     "Contexto / Imagen / GIF e Instrucciones (se conserva entre preguntas KET A2)": "Contexte / Image / GIF et Instructions (conservé entre les questions KET A2)",
     "Pregunta específica (Modo KET A2 — escribe aquí la pregunta 1, 2, 3...)": "Question spécifique (Mode KET A2 — écrivez la question 1, 2, 3...)",
-    "Aleatorizar opciones en esta pregunta": "Mélanger les options dans cette question"
+    "Aleatorizar opciones en esta pregunta": "Mélanger les options dans cette question",
+    "Añadir Pregunta Extra": "Ajouter une question supplémentaire",
+    "Ver Respuestas": "Voir les réponses",
+    "Ver Preguntas/Resp. al Final: SÍ": "Voir Q/R à la fin : OUI",
+    "Ver Preguntas/Resp. al Final: NO": "Voir Q/R à la fin : NON",
+    "Añadir Pregunta / Par": "Ajouter Question / Paire",
+    "Añadir Opción de Pregunta Extra": "Ajouter une option de question supplémentaire"
 }

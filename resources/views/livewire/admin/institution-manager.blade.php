@@ -15,10 +15,20 @@
                     Administra las instituciones clientes, sus pagos mensuales, fechas de inicio/fin y el acceso activo o corte automático de la plataforma.
                 </p>
             </div>
-            <button wire:click="openCreateModal"
-                class="px-5 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2 shrink-0 text-sm">
-                ➕ Nueva Institución Cliente
-            </button>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button wire:click="openAllPaymentsModal"
+                    class="px-4 py-3 bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold rounded-xl shadow-md transition flex items-center gap-2 text-sm">
+                    📊 {{ __('Historial de Pagos') }}
+                </button>
+                <button wire:click="openPlansModal"
+                    class="px-4 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold rounded-xl shadow-md transition flex items-center gap-2 text-sm">
+                    💼 {{ __('Planes y Precios Mensuales') }}
+                </button>
+                <button wire:click="openCreateModal"
+                    class="px-5 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2 text-sm">
+                    ➕ Nueva Institución Cliente
+                </button>
+            </div>
         </div>
 
         @if (session()->has('status'))
@@ -133,9 +143,18 @@
                                 </td>
 
                                 <td class="px-5 py-4">
-                                    @php $storageStats = \App\Support\InstitutionStorageManager::getStorageStats($inst); @endphp
+                                    @php
+                                        $storageStats = \App\Support\InstitutionStorageManager::getStorageStats($inst);
+                                        $instLimit = (int) ($inst->max_users ?: 100);
+                                        $atLimit = $inst->users_count >= $instLimit;
+                                    @endphp
                                     <div class="flex flex-col gap-1 text-xs">
-                                        <span class="font-semibold text-gray-700">👥 {{ $inst->users_count }} Usuarios / Alumnos</span>
+                                        <span class="font-extrabold {{ $atLimit ? 'text-red-600' : 'text-gray-800' }}">
+                                            👥 {{ $inst->users_count }} / {{ $instLimit }} Usuarios activos
+                                            @if($atLimit)
+                                                <span class="ml-1 rounded bg-red-100 text-red-700 px-1.5 py-0.5 text-[10px]">Límite</span>
+                                            @endif
+                                        </span>
                                         <span class="font-semibold text-indigo-700">📚 {{ $inst->courses_count }} Cursos</span>
                                         <span class="font-semibold text-purple-700">🗂️ {{ $inst->categories_count }} Categorías</span>
                                         <span class="inline-flex items-center gap-1 font-bold text-slate-600 mt-0.5" title="Carpeta aislada: {{ $storageStats['path'] }}">
@@ -148,7 +167,8 @@
                                     <div class="font-extrabold text-gray-900 text-base">
                                         ${{ number_format($inst->monthly_fee, 0, ',', '.') }}
                                     </div>
-                                    <span class="text-[11px] text-gray-400">Mensual</span>
+                                    <span class="text-[11px] font-bold text-indigo-600 block">{{ $inst->plan?->name ?? 'Plan Personalizado' }}</span>
+                                    <span class="text-[11px] text-gray-400">Hasta {{ (int) ($inst->max_users ?: 100) }} usuarios/mes</span>
                                 </td>
 
                                 <td class="px-5 py-4">
@@ -226,9 +246,9 @@
                                         @endif
 
                                         <button wire:click="openHistoryModal({{ $inst->id }})"
-                                            class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-bold transition"
+                                            class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg text-xs font-extrabold transition"
                                             title="Ver historial de pagos y administradores">
-                                            📋 Historial / Accesos
+                                            📋 Historial de Pagos ({{ $inst->payments->count() }})
                                         </button>
 
                                         <button wire:click="openEditModal({{ $inst->id }})"
@@ -342,8 +362,29 @@
                         <!-- Control de Mensualidad, Fechas y Estado del Servicio -->
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
                             <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 mb-3">
-                                2. Suscripción Mensual, Fecha Inicio, Fecha Fin y Estado de Corte
+                                2. Plan por Usuarios Activos, Mensualidad, Fechas y Estado de Corte
                             </h4>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-indigo-900 mb-1">💼 Plan Mensual (Usuarios Activos)</label>
+                                    <select wire:model.live="subscription_plan_id" class="w-full rounded-xl border-indigo-300 bg-white text-sm font-bold text-indigo-950">
+                                        <option value="">— Personalizado —</option>
+                                        @foreach($plans as $pl)
+                                            <option value="{{ $pl->id }}">
+                                                {{ $pl->name }} — {{ $pl->max_users }} usuarios (${{ number_format($pl->monthly_price, 0, ',', '.') }}/mes)
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">👥 Límite Máximo de Usuarios Activos *</label>
+                                    <input type="number" min="1" wire:model="max_users"
+                                        class="w-full rounded-xl border-gray-300 text-sm font-extrabold text-indigo-900">
+                                    @error('max_users') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                                </div>
+                            </div>
+
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
                                     <label class="block text-xs font-bold text-gray-700 mb-1">Valor Mensualidad ($) *</label>
@@ -699,6 +740,174 @@
                                 class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-lg shadow-rose-600/25 transition">
                                 🗑️ Confirmar Eliminación Definitiva
                             </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        <!-- ========================================================================= -->
+        <!-- MODAL GESTIÓN DE PLANES Y PRECIOS MENSUALES POR USUARIOS ACTIVOS          -->
+        <!-- ========================================================================= -->
+        <!-- ========================================================================= -->
+        <!-- MODAL HISTORIAL GLOBAL DE PAGOS DE TODAS LAS INSTITUCIONES                -->
+        <!-- ========================================================================= -->
+        @if($showAllPaymentsModal)
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+                <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto border border-gray-200 my-8">
+                    <div class="bg-gradient-to-r from-slate-900 via-indigo-900 to-emerald-900 px-6 py-4 flex justify-between items-center text-white">
+                        <div>
+                            <h3 class="text-lg font-extrabold">📊 Historial Global de Pagos Mensuales</h3>
+                            <p class="text-xs text-indigo-200">Registro consolidado de pagos de todas las instituciones clientes.</p>
+                        </div>
+                        <button type="button" wire:click="$set('showAllPaymentsModal', false)" class="text-slate-300 hover:text-white text-xl font-bold">&times;</button>
+                    </div>
+
+                    <div class="p-6 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <input type="text" wire:model.live.debounce.300ms="paymentSearch"
+                                placeholder="Buscar por institución, código, método o referencia..."
+                                class="w-full sm:w-96 rounded-xl border-gray-300 text-xs">
+                            <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2 text-xs font-extrabold text-emerald-900">
+                                💰 Total mostrado: ${{ number_format($allPayments->sum('amount'), 0, ',', '.') }} ({{ $allPayments->count() }} pago(s))
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl border border-gray-200 overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200 text-xs">
+                                <thead class="bg-gray-50 text-gray-600 uppercase text-[11px] font-extrabold">
+                                    <tr>
+                                        <th class="px-4 py-3 text-left">Fecha Pago</th>
+                                        <th class="px-4 py-3 text-left">Institución</th>
+                                        <th class="px-4 py-3 text-left">Periodo Cubierto</th>
+                                        <th class="px-4 py-3 text-right">Monto</th>
+                                        <th class="px-4 py-3 text-left">Método / Referencia</th>
+                                        <th class="px-4 py-3 text-left">Observaciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    @forelse($allPayments as $p)
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-3 font-bold text-gray-900 whitespace-nowrap">{{ $p->payment_date?->format('d/m/Y') }}</td>
+                                            <td class="px-4 py-3">
+                                                <div class="font-extrabold text-indigo-900">{{ $p->institution?->name ?? '—' }}</div>
+                                                <div class="text-[10px] font-mono text-gray-400">{{ $p->institution?->code }}</div>
+                                            </td>
+                                            <td class="px-4 py-3 text-gray-700 whitespace-nowrap">
+                                                {{ $p->period_start?->format('d/m/Y') }} → <strong>{{ $p->period_end?->format('d/m/Y') }}</strong>
+                                            </td>
+                                            <td class="px-4 py-3 text-right font-extrabold text-emerald-700 whitespace-nowrap">
+                                                ${{ number_format((float) $p->amount, 0, ',', '.') }}
+                                            </td>
+                                            <td class="px-4 py-3 text-gray-700">
+                                                <span class="font-bold uppercase">{{ $p->payment_method }}</span>
+                                                @if($p->reference)
+                                                    <span class="block font-mono text-[10px] text-gray-500">{{ $p->reference }}</span>
+                                                @endif
+                                            </td>
+                                            <td class="px-4 py-3 text-gray-500">{{ $p->notes }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" class="px-4 py-8 text-center text-gray-400">No hay pagos registrados todavía.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if($showPlansModal)
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+                <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-200 my-8">
+                    <div class="bg-gradient-to-r from-indigo-900 to-slate-900 px-6 py-4 flex justify-between items-center text-white">
+                        <div>
+                            <h3 class="text-lg font-extrabold">💼 Planes y Precios Mensuales por Usuarios Activos</h3>
+                            <p class="text-xs text-indigo-200">Crea, edita o elimina los planes disponibles para asignar a cada institución.</p>
+                        </div>
+                        <button type="button" wire:click="$set('showPlansModal', false)" class="text-slate-300 hover:text-white text-xl font-bold">&times;</button>
+                    </div>
+
+                    <div class="p-6 space-y-5">
+                        <!-- Formulario Crear / Editar Plan -->
+                        <form wire:submit.prevent="savePlan" class="rounded-xl bg-indigo-50/50 border border-indigo-200 p-4 space-y-3">
+                            <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-900">
+                                {{ $editingPlanId ? '✏️ Editando Plan #' . $editingPlanId : '➕ Nuevo Plan Mensual' }}
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">Nombre del Plan *</label>
+                                    <input type="text" wire:model="planName" placeholder="Ej: Plan 200 Usuarios" class="w-full rounded-xl border-gray-300 text-sm">
+                                    @error('planName') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">Usuarios Activos Máx. *</label>
+                                    <input type="number" min="1" wire:model="planMaxUsers" placeholder="100" class="w-full rounded-xl border-gray-300 text-sm font-bold">
+                                    @error('planMaxUsers') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">Valor Mensual ($) *</label>
+                                    <input type="number" step="0.01" min="0" wire:model="planMonthlyPrice" placeholder="223000" class="w-full rounded-xl border-gray-300 text-sm font-bold">
+                                    @error('planMonthlyPrice') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                                </div>
+                            </div>
+                            <div class="flex justify-end gap-2">
+                                @if($editingPlanId)
+                                    <button type="button" wire:click="$set('editingPlanId', null)" class="px-3.5 py-2 rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-700">
+                                        Cancelar
+                                    </button>
+                                @endif
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow">
+                                    {{ $editingPlanId ? '💾 Actualizar Plan' : '➕ Guardar Plan' }}
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Tabla de Planes Registrados -->
+                        <div class="rounded-xl border border-gray-200 overflow-hidden">
+                            <table class="min-w-full divide-y divide-gray-200 text-xs">
+                                <thead class="bg-gray-50 text-gray-600 uppercase text-[11px] font-extrabold">
+                                    <tr>
+                                        <th class="px-4 py-3 text-left">Plan</th>
+                                        <th class="px-4 py-3 text-center">Usuarios Activos</th>
+                                        <th class="px-4 py-3 text-right">Valor Mensual</th>
+                                        <th class="px-4 py-3 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    @forelse($plans as $pl)
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-3 font-extrabold text-gray-900">{{ $pl->name }}</td>
+                                            <td class="px-4 py-3 text-center">
+                                                <span class="rounded-full bg-indigo-100 text-indigo-800 px-2.5 py-0.5 font-extrabold">
+                                                    👥 Hasta {{ $pl->max_users }}
+                                                </span>
+                                            </td>
+                                            <td class="px-4 py-3 text-right font-extrabold text-emerald-700 text-sm">
+                                                ${{ number_format($pl->monthly_price, 0, ',', '.') }}
+                                            </td>
+                                            <td class="px-4 py-3 text-right space-x-1.5">
+                                                <button type="button" wire:click="editPlan({{ $pl->id }})"
+                                                    class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100">
+                                                    ✏️ Editar
+                                                </button>
+                                                <button type="button" wire:click="deletePlan({{ $pl->id }})"
+                                                    data-confirm="¿Eliminar el plan {{ $pl->name }}?"
+                                                    class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 font-bold hover:bg-red-100">
+                                                    🗑️
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="4" class="px-4 py-6 text-center text-gray-400">No hay planes registrados.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>

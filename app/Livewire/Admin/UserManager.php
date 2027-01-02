@@ -407,6 +407,18 @@ class UserManager extends Component
             ? $this->selectedInstitutionId
             : $currentUser->institution_id;
 
+        if ($institutionId) {
+            $inst = Institution::find($institutionId);
+            if ($inst && !$inst->canAddUsers(1)) {
+                $used = $inst->activeUsersCount();
+                $limit = (int) $inst->max_users;
+                $msg = "🚫 Límite de usuarios alcanzado ({$used} / {$limit} usuarios activos en el plan actual de «{$inst->name}»). No es posible agregar más usuarios. Por favor solicita un cambio de plan para ampliar tu cupo.";
+                $this->addError('name', $msg);
+                session()->flash('error', $msg);
+                return;
+            }
+        }
+
         $plainPassword = $this->password;
         $avatarPath = null;
         if ($this->avatarUpload) {
@@ -488,12 +500,24 @@ class UserManager extends Component
             ? $this->bulkInstitutionId
             : $currentUser->institution_id;
 
+        $instForBulk = $institutionId ? Institution::find($institutionId) : null;
+        if ($instForBulk && !$instForBulk->canAddUsers(1)) {
+            $used = $instForBulk->activeUsersCount();
+            $limit = (int) $instForBulk->max_users;
+            $msg = "🚫 Límite de usuarios alcanzado ({$used} / {$limit} usuarios activos en el plan actual de «{$instForBulk->name}»). No puedes importar más usuarios. Por favor cambia de plan para ampliar tu cupo.";
+            session()->flash('error', $msg);
+            $this->showBulkModal = false;
+            return;
+        }
+
         $path = $this->csvFile->getRealPath();
         $rawContent = file_get_contents($path);
         $rawContent = preg_replace('/^\xEF\xBB\xBF/', '', $rawContent);
         $lines = preg_split('/\r\n|\r|\n/', trim($rawContent));
 
         $createdList = [];
+        $skippedByPlanLimit = 0;
+        $remainingSlots = $instForBulk ? $instForBulk->remainingUserSlots() : PHP_INT_MAX;
         $courseObj = $this->bulkCourseId
             ? Course::when(!$currentUser->isSoftwareOwner(), fn($q) => $q->where('institution_id', $currentUser->institution_id))->find($this->bulkCourseId)
             : null;
@@ -519,6 +543,12 @@ class UserManager extends Component
             if (mb_strlen($colName) < 2) {
                 continue;
             }
+
+            if ($remainingSlots <= 0) {
+                $skippedByPlanLimit++;
+                continue;
+            }
+            $remainingSlots--;
 
             $username = $this->generateUniqueUsername($colName, $colUserOrDoc ?: null);
             $plainPassword = !empty($colCustomPass) ? $colCustomPass : $this->generateRandomStudentPassword();
@@ -564,11 +594,19 @@ class UserManager extends Component
         $this->loadData();
 
         if (count($createdList) === 0) {
-            session()->flash('error', '⚠️ No se encontraron filas válidas en el archivo CSV.');
+            if ($skippedByPlanLimit > 0) {
+                session()->flash('error', '🚫 Límite de usuarios alcanzado en tu plan actual. Por favor cambia de plan para poder importar más estudiantes.');
+            } else {
+                session()->flash('error', '⚠️ No se encontraron filas válidas en el archivo CSV.');
+            }
             return;
         }
 
-        session()->flash('success', '✅ Se cargaron ' . count($createdList) . ' estudiantes con sus usuarios y contraseñas. Descargando archivo Excel...');
+        if ($skippedByPlanLimit > 0) {
+            session()->flash('error', "⚠️ Se cargaron " . count($createdList) . " estudiante(s) hasta completar el cupo del plan, pero {$skippedByPlanLimit} estudiante(s) NO pudieron agregarse porque exceden el límite de usuarios activos. Por favor solicita un cambio de plan.");
+        } else {
+            session()->flash('success', '✅ Se cargaron ' . count($createdList) . ' estudiantes con sus usuarios y contraseñas. Descargando archivo Excel...');
+        }
 
         return $this->downloadImportedExcel();
     }

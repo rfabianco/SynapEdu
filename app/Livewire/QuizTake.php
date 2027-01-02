@@ -118,6 +118,7 @@ class QuizTake extends Component
         ['stem' => '', 'answer' => ''],
     ];
     public array $matchingDistractors = []; // Opciones de respuesta adicionales (ej. 5 preguntas y 8 opciones)
+    public array $matchingExtraStems  = []; // Opciones de pregunta extra (premisas adicionales)
 
     public function mount($quizId)
     {
@@ -268,6 +269,52 @@ class QuizTake extends Component
     }
 
     /**
+     * Valida que todas las preguntas calificables de la parte actual estén respondidas
+     * (incluyendo todos los huecos de Cloze y respuestas cortas, incluso si hay una sola pregunta).
+     */
+    protected function validateCurrentPartAnswers(): ?string
+    {
+        $currentQuestions = $this->quiz->questions->filter(
+            fn($q) => (int) ($q->pivot->part_number ?? 1) === (int) $this->currentPartNumber
+        );
+
+        foreach ($currentQuestions as $q) {
+            if ($q->type === 'description') {
+                continue;
+            }
+            $ans = $this->userAnswers[$q->id] ?? null;
+            if ($q->type === 'matching' || $q->type === 'random_short_answer_matching') {
+                $pairs = $q->options['pairs'] ?? [];
+                $stems = array_values(array_filter($pairs, fn($p) => !empty(trim($p['stem'] ?? ''))));
+                for ($sIdx = 0; $sIdx < count($stems); $sIdx++) {
+                    if (empty($ans[$sIdx])) {
+                        return __('⚠️ Debes completar todas las preguntas de emparejamiento de esta parte antes de continuar.');
+                    }
+                }
+            } elseif ($q->type === 'cloze') {
+                $blanks = array_values(array_filter($q->parseClozeSegments(), fn($s) => !empty($s['is_blank'])));
+                foreach ($blanks as $b) {
+                    if (!isset($ans[$b['index']]) || trim((string) $ans[$b['index']]) === '') {
+                        return __('⚠️ Debes responder todos los espacios en blanco (Cloze) antes de continuar o enviar.');
+                    }
+                }
+            } elseif ($q->type === 'short_answer') {
+                if ($ans === null || trim((string) (is_array($ans) ? ($ans['text'] ?? '') : $ans)) === '') {
+                    return __('⚠️ Debes escribir la respuesta corta antes de continuar o enviar.');
+                }
+            } elseif (is_array($ans)) {
+                if (empty(array_filter($ans, fn($v) => trim((string) $v) !== ''))) {
+                    return __('⚠️ Debes responder todas las preguntas de esta parte antes de continuar.');
+                }
+            } elseif ($ans === null || trim((string) $ans) === '') {
+                return __('⚠️ Debes responder todas las preguntas de esta parte antes de continuar.');
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Valida que todas las preguntas calificables de la parte actual estén respondidas,
      * guarda el avance y habilita/avanza a la siguiente parte del examen.
      */
@@ -291,43 +338,15 @@ class QuizTake extends Component
             return;
         }
 
-        // Verificar que todas las preguntas (excepto 'description') de la parte actual tengan respuesta
+        $error = $this->validateCurrentPartAnswers();
+        if ($error !== null) {
+            $this->partValidationError = $error;
+            return;
+        }
+
         $currentQuestions = $this->quiz->questions->filter(
             fn($q) => (int) ($q->pivot->part_number ?? 1) === (int) $this->currentPartNumber
         );
-
-        foreach ($currentQuestions as $q) {
-            if ($q->type === 'description') {
-                continue;
-            }
-            $ans = $this->userAnswers[$q->id] ?? null;
-            if ($q->type === 'matching' || $q->type === 'random_short_answer_matching') {
-                $pairs = $q->options['pairs'] ?? [];
-                $stems = array_values(array_filter($pairs, fn($p) => !empty(trim($p['stem'] ?? ''))));
-                for ($sIdx = 0; $sIdx < count($stems); $sIdx++) {
-                    if (empty($ans[$sIdx])) {
-                        $this->partValidationError = '⚠️ Debes completar todas las preguntas de emparejamiento de esta parte antes de continuar a la siguiente.';
-                        return;
-                    }
-                }
-            } elseif ($q->type === 'cloze') {
-                $blanks = array_values(array_filter($q->parseClozeSegments(), fn($s) => !empty($s['is_blank'])));
-                foreach ($blanks as $b) {
-                    if (!isset($ans[$b['index']]) || trim((string) $ans[$b['index']]) === '') {
-                        $this->partValidationError = '⚠️ Debes completar todos los espacios en blanco de esta parte antes de continuar a la siguiente.';
-                        return;
-                    }
-                }
-            } elseif (is_array($ans)) {
-                if (empty(array_filter($ans, fn($v) => trim((string) $v) !== ''))) {
-                    $this->partValidationError = '⚠️ Debes responder todas las preguntas de esta parte antes de continuar a la siguiente.';
-                    return;
-                }
-            } elseif ($ans === null || trim((string) $ans) === '') {
-                $this->partValidationError = '⚠️ Debes responder todas las preguntas de esta parte antes de continuar a la siguiente.';
-                return;
-            }
-        }
 
         // Guardar avance de la parte actual en base de datos
         if ($this->attempt) {
@@ -613,6 +632,26 @@ class QuizTake extends Component
         $this->refreshQuiz();
         $stateText = $this->quiz->show_score_to_student ? 'HABILITADO (el estudiante verá sus puntos)' : 'DESHABILITADO (puntaje oculto para el estudiante)';
         session()->flash('status', "👁️ Mostrar Calificación Obtenida (pts): {$stateText}.");
+    }
+
+    /**
+     * Habilitar o deshabilitar que el estudiante vea las preguntas y respuestas al terminar el examen.
+     */
+    public function toggleShowReviewToStudent()
+    {
+        if (!$this->canManageQuiz()) {
+            return;
+        }
+
+        $this->quiz->update([
+            'show_review_to_student' => !($this->quiz->show_review_to_student ?? false),
+        ]);
+
+        $this->refreshQuiz();
+        $stateText = $this->quiz->show_review_to_student
+            ? __('HABILITADO (el estudiante podrá ver preguntas y respuestas al finalizar)')
+            : __('DESHABILITADO (oculto al estudiante; visible solo para el administrador/docente)');
+        session()->flash('status', "📋 " . __('Revisión de Preguntas/Respuestas:') . " {$stateText}.");
     }
 
     /**
@@ -1063,6 +1102,7 @@ class QuizTake extends Component
                 ['stem' => '', 'answer' => ''],
             ];
             $this->matchingDistractors = !empty($opts['distractors']) ? array_values($opts['distractors']) : [];
+            $this->matchingExtraStems  = !empty($opts['extra_stems']) ? array_values($opts['extra_stems']) : [];
         }
 
         $this->dispatch('summernote-set', model: 'newQuestionText', content: $this->newQuestionText);
@@ -1090,6 +1130,17 @@ class QuizTake extends Component
     {
         unset($this->matchingDistractors[$idx]);
         $this->matchingDistractors = array_values($this->matchingDistractors);
+    }
+
+    public function addQuickMatchingExtraStem()
+    {
+        $this->matchingExtraStems[] = '';
+    }
+
+    public function removeQuickMatchingExtraStem(int $idx)
+    {
+        unset($this->matchingExtraStems[$idx]);
+        $this->matchingExtraStems = array_values($this->matchingExtraStems);
     }
 
     public function cancelEditQuestion()
@@ -1195,9 +1246,11 @@ class QuizTake extends Component
         } elseif ($this->newQuestionType === 'matching' || $this->newQuestionType === 'random_short_answer_matching') {
             $validPairs = array_values(array_filter($this->matchingPairs, fn($p) => !empty(trim($p['stem'] ?? '')) && !empty(trim($p['answer'] ?? ''))));
             $validDistractors = array_values(array_filter(array_map('trim', $this->matchingDistractors), fn($d) => $d !== ''));
+            $validExtraStems = array_values(array_filter(array_map('trim', $this->matchingExtraStems), fn($s) => $s !== ''));
             $payloadOptions = [
                 'pairs'           => $validPairs,
                 'distractors'     => $validDistractors,
+                'extra_stems'     => $validExtraStems,
                 'shuffle_answers' => (bool) $this->questionShuffleAnswers,
             ];
         } elseif ($this->newQuestionType === 'cloze') {
@@ -1208,14 +1261,15 @@ class QuizTake extends Component
             $payloadOptions = ['is_information_only' => true];
         }
 
-        if ($this->newQuestionType === 'multiple_choice' && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '') {
+        $ketTypes = ['multiple_choice', 'true_false', 'matching', 'cloze'];
+        if (in_array($this->newQuestionType, $ketTypes, true) && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '') {
             $subQHtml = '<div style="margin-top:12px;padding:10px 14px;border-left:4px solid #4f46e5;background:#eef2ff;border-radius:8px;font-weight:700;color:#1e1b4b;">'
                 . nl2br(e(trim($this->ketSubQuestion)))
                 . '</div>';
             $finalQuestionText = $finalQuestionText . $subQHtml;
         }
 
-        $plainTitle = ($this->newQuestionType === 'multiple_choice' && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '')
+        $plainTitle = (in_array($this->newQuestionType, $ketTypes, true) && $this->keepOptionsForNext && trim($this->ketSubQuestion) !== '')
             ? trim($this->ketSubQuestion)
             : (trim(strip_tags($finalQuestionText)) ?: 'Pregunta ' . strtoupper($this->newQuestionType));
 
@@ -1285,7 +1339,7 @@ class QuizTake extends Component
             'part_title'  => $partTitle,
         ]);
 
-        if ($this->newQuestionType === 'multiple_choice' && $this->keepOptionsForNext) {
+        if (in_array($this->newQuestionType, ['multiple_choice', 'true_false', 'matching', 'cloze'], true) && $this->keepOptionsForNext) {
             $this->ketSubQuestion = '';
             $this->newGeneralFeedback = '';
             $this->optionImageUploads = [];
@@ -1314,6 +1368,17 @@ class QuizTake extends Component
         if ($this->isFinished || $this->isBlockedByAntiCheat) {
             return;
         }
+
+        // Validar respuestas obligatorias de la parte actual (incluyendo 1 sola pregunta Cloze o Respuesta Corta)
+        if (!$this->canManageQuiz()) {
+            $this->partValidationError = '';
+            $error = $this->validateCurrentPartAnswers();
+            if ($error !== null) {
+                $this->partValidationError = $error;
+                return;
+            }
+        }
+
         $this->showSubmitConfirmModal = true;
     }
 

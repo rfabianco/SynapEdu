@@ -24,6 +24,7 @@ class Quiz extends Model
         'is_paid',
         'price',
         'show_score_to_student',
+        'show_review_to_student',
         'enable_anti_cheat',
         'parts_config',
     ];
@@ -38,6 +39,7 @@ class Quiz extends Model
             'is_paid' => 'boolean',
             'price' => 'decimal:2',
             'show_score_to_student' => 'boolean',
+            'show_review_to_student' => 'boolean',
             'enable_anti_cheat' => 'boolean',
             'shuffle_questions' => 'boolean',
             'shuffle_answers' => 'boolean',

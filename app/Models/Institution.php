@@ -37,6 +37,8 @@ class Institution extends Model
         'banner_text_color',
         'banner_items',
         'monthly_fee',
+        'subscription_plan_id',
+        'max_users',
         'subscription_start',
         'subscription_end',
         'is_active',
@@ -46,8 +48,9 @@ class Institution extends Model
     protected function casts(): array
     {
         return [
-            'monthly_fee'        => 'decimal:2',
-            'subscription_start' => 'date',
+            'monthly_fee'         => 'decimal:2',
+            'max_users'           => 'integer',
+            'subscription_start'  => 'date',
             'subscription_end'   => 'date',
             'is_active'           => 'boolean',
             'show_logo_in_banner' => 'boolean',
@@ -63,6 +66,34 @@ class Institution extends Model
         'academia'    => '💡 Academia / Centro de Capacitación',
         'otro'        => '🏢 Otra Institución',
     ];
+
+    public function plan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
+    }
+
+    public function activeUsersCount(): int
+    {
+        return $this->users()->count();
+    }
+
+    public function remainingUserSlots(): int
+    {
+        $limit = (int) ($this->max_users ?? 0);
+        if ($limit <= 0) {
+            return PHP_INT_MAX;
+        }
+        return max(0, $limit - $this->activeUsersCount());
+    }
+
+    public function canAddUsers(int $count = 1): bool
+    {
+        $limit = (int) ($this->max_users ?? 0);
+        if ($limit <= 0) {
+            return true;
+        }
+        return ($this->activeUsersCount() + $count) <= $limit;
+    }
 
     public function users(): HasMany
     {
